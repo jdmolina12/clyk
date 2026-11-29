@@ -1,20 +1,16 @@
-# Clyk
+# Clyk — prototipo interactivo
 
-Marketplace piloto de servicios automotrices en Panamá.
+Abrir mediante un servidor HTTP estático o Vercel. No necesita build ni credenciales.
 
-## Desarrollo
-Servir el directorio por HTTP (por ejemplo `python3 -m http.server 8000`). No requiere build. La geolocalización en producción requiere HTTPS.
+## Recorrido
+- Registro obligatorio de prueba mediante nombre, correo ficticio y provincia. Inicio de sesión simulado por correo previamente registrado. No introducir información real: no es autenticación segura.
+- Catálogo ficticio de lavados, llantas y baterías en las diez provincias.
+- Ofertas con descuentos, selección de vehículo, fecha y horario, solicitud local y cancelación.
+- Perfil editable, vehículo y cálculo de próximo lavado, preguntas frecuentes y cierre de sesión.
+- Datos separados por correo de prueba en localStorage; no se envían a servidores.
 
-## Catálogo Google Sheets
-1. Crear un proyecto en Google Apps Script y copiar google-apps-script/Code.gs.
-2. Ejecutar setupClyk como propietario, autorizar Sheets y Drive. Se crean una hoja privada y una carpeta privada. Consultar el registro para sus enlaces.
-3. Completar Negocios: id único, nombre, zona, coordenadas, precios numéricos, horarios HH:mm separados por coma, descuento y casilla activo TRUE. Configurar WHATSAPP en propiedades del script con número internacional sin +.
-4. Implementar como aplicación web ejecutada como propietario, accesible públicamente solo para el catálogo público. No introducir información privada en las columnas publicadas.
-5. Copiar URL /exec en catalogUrl de config.js. Verificar que GET devuelve JSON y que la web puede leerlo desde su origen.
-6. Mantener hoja y carpeta privadas; no publicar credenciales.
+## Integraciones
+Google Sheets y Drive no se conectan en esta versión. Se conserva el código previo de Apps Script como referencia, sin cargarlo ni usarlo desde la interfaz nueva. No hay pagos, mensajes ni reservas reales.
 
-## Alcance
-El catálogo remoto es de solo lectura. Las solicitudes siguen siendo borradores locales y confirmación manual por WhatsApp; la pestaña Solicitudes aún no recibe escrituras. Drive se prepara como almacenamiento, pero falta integración de carga y entrega de archivos. Llantas y baterías siguen próximas. Sin URL se muestran datos de demostración claramente identificados.
-
-## Verificación pendiente
-Probar a 320, 375, 390, 768, 1024 y 1440 px; navegación, búsqueda, ubicación aceptada/denegada, estados vacíos, horarios Panamá, WhatsApp, recordatorios y catálogo con/sin red. No se ha ejecutado prueba visual ni integración real en esta revisión.
+## Pruebas manuales pendientes
+Verificar en preview Vercel a 320, 375, 390, 768, 1024 y 1440 px: registro, recarga, inicio de sesión, cambio de provincia, búsqueda, filtros, promociones, solicitud futura, duplicados, cancelación, edición de perfil y cierre de sesión. No usar el prototipo para producción hasta implementar autenticación real, backend y validación de disponibilidad.
