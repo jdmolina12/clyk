@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="web.css">
   <script defer src="demo-catalog.js"></script>
   <script defer src="web-copy.js"></script>
+  <script defer src="web-businesses.js"></script>
   <script defer src="web.js"></script>
 </head>
 <body>
@@ -82,7 +83,8 @@
           <button class="button button-dark" type="submit"><span data-copy="search">Buscar</span> <span aria-hidden="true">↗</span></button>
         </form>
         <div class="filters" id="filters" aria-label="Categorías de servicio" data-copy-aria-label="categories" role="group"></div>
-        <div class="results-meta"><p id="results-status" role="status"></p><p><span data-copy="demoCatalog">Catálogo de prueba</span></p></div>
+        <div id="business-results" class="business-results"></div>
+        <div class="results-meta"><p id="results-status" role="status"></p><p id="demo-label"><span data-copy="demoCatalog">Catálogo de prueba</span></p></div>
         <div class="results" id="results"></div>
         <div class="more"><button type="button" class="button button-outline" id="show-more" hidden><span data-copy="more">Ver más servicios</span> <span aria-hidden="true">↓</span></button></div>
       </div>
@@ -125,7 +127,7 @@
       <div class="faq-title reveal"><p class="overline"><span data-copy="help">Ayuda</span></p><h2 id="faq-title"><span data-copy="faqFirst">Preguntas</span><br><em><span data-copy="faqAccent">frecuentes.</span></em></h2></div>
       <div class="accordion">
         <details><summary data-copy="aboutQuestion">¿Qué es Clyk?</summary><p data-copy="aboutAnswer">Clyk es una app que te ayuda a encontrar lavados, talleres y otros servicios para tu carro cerca de ti. Puedes comparar precios y duración, y elegir cuándo te conviene llevarlo.</p></details>
-        <details><summary data-copy="locationQuestion">¿Cómo se usa mi ubicación?</summary><p data-copy="locationAnswer">Si das permiso, Clyk busca dentro de 20 km en línea recta. La distancia se estima al centro de cada zona y tu ubicación se usa en esta página sin guardarla ni enviarla.</p></details>
+        <details><summary data-copy="locationQuestion">¿Cómo se usa mi ubicación?</summary><p data-copy="locationAnswer">Si das permiso, Clyk busca dentro de 20 km en línea recta. Calculamos la distancia a la sucursal, o al centro de la zona cuando no contamos con su ubicación exacta. Tu ubicación se usa en esta página sin guardarla ni enviarla.</p></details>
         <details><summary><span data-copy="servicesQuestion">¿Qué servicios puedo encontrar?</span></summary><p><span data-copy="servicesAnswer">Lavados, detailing, llantas, baterías, aceite, mecánica, frenos y chapistería. Las categorías disponibles varían por provincia.</span></p></details>
         <details><summary><span data-copy="demoQuestion">¿Se confirma una cita de verdad?</span></summary><p><span data-copy="demoAnswer">Esta versión es un borrador interactivo. Los precios y horarios son de ejemplo y tus solicitudes se guardan en este navegador. Clyk no cobra ni avisa a los comercios.</span></p></details>
         <details><summary><span data-copy="accountQuestion">¿Necesito una cuenta?</span></summary><p><span data-copy="accountAnswer">Puedes explorar y enviar una solicitud de prueba sin registrarte. Utiliza Mis solicitudes para verla o cancelarla en el mismo navegador.</span></p></details>

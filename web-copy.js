@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const englishCopy = {
   description: 'Find automotive services by province or near you and try scheduling a visit with Clyk.',
@@ -58,7 +58,7 @@ const englishCopy = {
   aboutQuestion: 'What is Clyk?',
   aboutAnswer: 'Clyk is an app that helps you find car washes, repair shops and other automotive services near you. Compare prices and service times, and choose when to bring in your car.',
   locationQuestion: 'How is my location used?',
-  locationAnswer: 'With your permission, Clyk searches within 20 km as the crow flies. Distances are estimated to the center of each area. Your location is used on this page without being saved or sent anywhere.',
+  locationAnswer: 'With your permission, Clyk searches within 20 km as the crow flies. We estimate the distance to the shop, or to the center of its area when its exact location is unavailable. Your location is used on this page without being saved or sent anywhere.',
   servicesQuestion: 'What services can I find?',
   servicesAnswer: 'Car washes, detailing, tires, batteries, oil changes, repairs, brakes and bodywork. Available categories vary by province.',
   demoQuestion: 'Will I get a real appointment?',

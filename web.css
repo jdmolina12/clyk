@@ -132,6 +132,34 @@ input,select{width:100%;color:var(--ink);min-width:0;min-height:47px;padding:10p
 .filter{min-height:38px;border:1px solid var(--line);background:transparent;border-radius:30px;padding:5px 13px;font-size:.81rem;font-weight:650;color:var(--ink);white-space:nowrap}
 .filter:hover{border-color:var(--violet)}
 .filter[aria-pressed=true]{background:#efdefd;color:#4d0d8b;border-color:#c79ce9}
+
+.business-results:empty{display:none}
+.business-results{display:grid;gap:14px;margin-bottom:22px}
+.business-card{border:1px solid #d9b8f1;background:#faf6fd;border-radius:19px;padding:22px}
+.business-head,.business-identity,.business-contact{display:flex;align-items:center;gap:12px}
+.business-head{justify-content:space-between;flex-wrap:wrap}
+.business-logo{flex:none;background:#fff;border:1px solid #e7dbea;border-radius:16px}
+.business-about h3{font-size:clamp(1.55rem,4vw,2.35rem);margin-bottom:4px}
+.business-about p,.business-info{font-size:.84rem;color:#55465e}
+.business-contact{flex-wrap:wrap}
+.business-info{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;margin-top:12px}
+.business-info a,.business-source{color:#55118e;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.business-payment{padding:2px 8px;border-radius:6px;background:#eee3fa}
+.business-contact .button{min-height:37px;padding-inline:13px;font-size:.8rem}
+.business-tariff{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:start}
+.business-service{flex:1 1 205px;min-width:0;border:1px solid #e7dbea;background:#fff;border-radius:12px;padding:13px}
+.business-service:has(.business-rates){flex:2 1 355px}
+.business-service h4{font-family:Clyk Gothic,system-ui,sans-serif;margin:0 0 7px;font-size:1.04rem}
+.business-rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 15px;margin:0 0 9px}
+.business-rate{display:flex;justify-content:space-between;gap:5px;align-items:baseline;border-bottom:1px solid #eee8f2;padding:4px 0;font-size:.81rem}
+.business-rate dd{margin:0;white-space:nowrap;font-weight:700}
+.business-service .quote{font-size:.79rem;color:#55465e;font-weight:500}
+.business-source{display:inline-block;margin-top:3px;font-size:.73rem}
+@media(max-width:590px){
+  .business-rates{grid-template-columns:1fr}
+  .business-card{padding:15px}
+  .business-logo{width:59px;height:59px}
+}
 .results-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;color:var(--muted);font-size:.81rem}
 .results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .service-card{display:flex;flex-direction:column;position:relative;padding:21px;border:1px solid var(--line);min-width:0;min-height:249px;border-radius:19px;background:#fff;transition:border-color .25s,box-shadow .25s,transform .25s}

@@ -51,7 +51,7 @@ let category = 'all';
 let limit = pageSize;
 let chosen;
 let toastTimer;
-let nearbyAreas;
+let nearbyDistances;
 let locationMessage = null;
 let locationRequest = 0;
 const radiusKm = 20;
@@ -60,8 +60,8 @@ const manualLocation = byId('manual-location');
 
 function renderLocation() {
   if (locationMessage) byId('location-status').textContent = say(...locationMessage);
-  province.disabled = Boolean(nearbyAreas);
-  manualLocation.hidden = !nearbyAreas;
+  province.disabled = Boolean(nearbyDistances);
+  manualLocation.hidden = !nearbyDistances;
 }
 
 function distanceKm(latitude, longitude, center) {
@@ -97,12 +97,16 @@ function requestLocation() {
     }
     const latitude = Math.round(coords.latitude * 100) / 100;
     const longitude = Math.round(coords.longitude * 100) / 100;
-    nearbyAreas = new Map();
-    for (const [area, center] of Object.entries(catalogAreaCenters)) {
+    nearbyDistances = new Map();
+    const locations = [
+      ...Object.entries(catalogAreaCenters),
+      ...localBusinesses.map(business => [business.id, business.coordinates]),
+    ];
+    for (const [key, center] of locations) {
       const distance = distanceKm(latitude, longitude, center);
-      if (distance <= radiusKm) nearbyAreas.set(area, distance);
+      if (distance <= radiusKm) nearbyDistances.set(key, distance);
     }
-    finishLocation(['Mostrando zonas a un máximo de 20 km en línea recta.', 'Showing areas within 20 km as the crow flies.']);
+    finishLocation(['Mostrando opciones a un máximo de 20 km en línea recta.', 'Showing options within 20 km as the crow flies.']);
   }, error => {
     if (request !== locationRequest) return;
     finishLocation(error.code === 1
@@ -113,7 +117,7 @@ function requestLocation() {
 for (const button of locateButtons) button.addEventListener('click', requestLocation);
 manualLocation.addEventListener('click', () => {
   locationRequest += 1;
-  nearbyAreas = undefined;
+  nearbyDistances = undefined;
   finishLocation(['Elige una provincia para ver sus servicios.', 'Choose a province to see its services.']);
   province.focus();
 });
@@ -141,8 +145,8 @@ function serviceCard(service) {
   top.append(make('span', 'service-category', name), make('span', 'service-time', service.minutes + ' min'));
   bottom.append(make('span', 'service-price', money(service.price)), action);
   const shop = make('p', 'service-shop', service.shop + ' · ' + service.town);
-  if (nearbyAreas) {
-    const distance = Math.round(nearbyAreas.get(service.town));
+  if (nearbyDistances) {
+    const distance = Math.round(nearbyDistances.get(service.town));
     const label = distance === 0 ? say('Zona a menos de 1 km', 'Area less than 1 km away')
       : say('Zona a unos ', 'Area about ') + distance + ' km';
     shop.append(make('span', 'service-distance', label));
@@ -151,25 +155,119 @@ function serviceCard(service) {
   return card;
 }
 
+function businessLink(label, href, className = '') {
+  const link = make('a', className, label);
+  link.href = href;
+  return link;
+}
+
+function businessCard(business, services) {
+  const card = make('article', 'business-card');
+  card.id = business.id;
+  const head = make('div', 'business-head');
+  const identity = make('div', 'business-identity');
+  const logo = make('img', 'business-logo');
+  logo.src = business.logo;
+  logo.alt = '';
+  logo.width = 78;
+  logo.height = 78;
+  const district = [business.area, say(...business.address)].join(' · ');
+  const about = make('div', 'business-about');
+  about.append(make('h3', '', business.name), make('p', '', district));
+  if (nearbyDistances) {
+    const distance = nearbyDistances.get(business.id);
+    const label = distance < 1 ? say('A menos de 1 km', 'Less than 1 km away')
+      : say('A unos ', 'About ') + Math.round(distance) + ' km';
+    about.append(make('p', 'service-distance', label));
+  }
+  identity.append(logo, about);
+
+  const contact = make('div', 'business-contact');
+  contact.append(
+    businessLink(say('Llamar ', 'Call ') + business.phoneLabel, 'tel:' + business.phone, 'button button-dark'),
+    businessLink(say('Ver en Maps ↗', 'View on Maps ↗'), business.maps, 'button button-outline'),
+  );
+  head.append(identity, contact);
+
+  const information = make('p', 'business-info');
+  information.append(
+    make('span', '', say(...business.hours) + ' · '),
+    businessLink('Instagram', business.instagram),
+    make('span', 'business-payment', say(...business.payment)),
+  );
+  card.append(head, information);
+
+  const tariff = make('div', 'business-tariff');
+  for (const service of services) {
+    const group = make('section', 'business-service');
+    group.append(make('h4', '', say(...service.title)));
+    const quote = say('Consultar precio', 'Ask for price');
+    if (service.rates.length) {
+      const rates = make('dl', 'business-rates');
+      for (const {label, amount} of service.rates) {
+        const row = make('div', 'business-rate');
+        row.append(
+          make('dt', '', say(...label)),
+          make('dd', amount === null ? 'quote' : '', amount === null ? quote : 'B/. ' + amount.toFixed(2)),
+        );
+        rates.append(row);
+      }
+      group.append(rates);
+    } else {
+      group.append(make('p', 'quote', quote));
+    }
+    const sourceLabel = service.rates.length ? say('Ver tarifas publicadas ↗', 'View published rates ↗') : say('Ver el servicio ↗', 'View the service ↗');
+    group.append(businessLink(sourceLabel, service.source, 'business-source'));
+    tariff.append(group);
+  }
+  card.append(tariff);
+  return card;
+}
+
+function renderBusinesses(terms) {
+  const selected = localBusinesses.filter(business =>
+    nearbyDistances ? nearbyDistances.has(business.id) : business.province === province.value,
+  );
+  if (nearbyDistances) selected.sort((a, b) => nearbyDistances.get(a.id) - nearbyDistances.get(b.id));
+  const cards = [];
+  for (const business of selected) {
+    const services = business.services.filter(service =>
+      (category === 'all' || service.category === category) &&
+      terms.every(term => normalize([
+        business.name, business.area, business.province, ...business.address,
+        ...service.title, ...service.rates.flatMap(rate => rate.label),
+      ].join(' ')).includes(term)),
+    );
+    if (services.length) cards.push(businessCard(business, services));
+  }
+  byId('business-results').replaceChildren(...cards);
+  return cards.length;
+}
+
 function renderResults() {
   const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+  const businesses = renderBusinesses(terms);
   const matching = demoServices.filter(service =>
-    (nearbyAreas ? nearbyAreas.has(service.town) : service.province === province.value) &&
+    (nearbyDistances ? nearbyDistances.has(service.town) : service.province === province.value) &&
     (category === 'all' || service.id === category) &&
     terms.every(term => normalize([
       service.name, service.title, service.detail, service.shop, service.town, ...englishServices[service.id],
     ].join(' ')).includes(term)),
   );
-  if (nearbyAreas) matching.sort((a, b) => nearbyAreas.get(a.town) - nearbyAreas.get(b.town));
+  if (nearbyDistances) matching.sort((a, b) => nearbyDistances.get(a.town) - nearbyDistances.get(b.town));
   const label = matching.length === 1 ? say(' servicio', ' service') : say(' servicios', ' services');
-  byId('results-status').textContent = matching.length + label +
-    (nearbyAreas ? say(' cerca de ti', ' near you') : say(' en ', ' in ') + province.value);
+  const place = nearbyDistances ? say(' cerca de ti', ' near you') : say(' en ', ' in ') + province.value;
+  const businessCount = businesses === 1 ? say('1 comercio', '1 business') : businesses + say(' comercios', ' businesses');
+  byId('results-status').textContent = (matching.length === 0 && businesses ? businessCount : matching.length + label) + place;
+  byId('demo-label').hidden = matching.length === 0;
   if (matching.length) {
     results.replaceChildren(...matching.slice(0, limit).map(serviceCard));
+  } else if (businesses) {
+    results.replaceChildren();
   } else {
     const empty = make('div', 'empty');
-    if (nearbyAreas?.size === 0) {
-      empty.textContent = say('El catálogo de prueba no tiene comercios dentro de este radio. Puedes elegir una provincia.', 'The demo catalog has no shops within this radius. You can choose a province.');
+    if (nearbyDistances?.size === 0) {
+      empty.textContent = say('No encontramos comercios dentro de este radio. Puedes elegir una provincia.', 'There are no shops within this radius. You can choose a province.');
     } else {
       const reset = make('button', 'button button-outline', say('Quitar filtros', 'Clear filters'));
       reset.type = 'button';
@@ -251,7 +349,8 @@ function renderRequests() {
 }
 
 options(province, provinces);
-province.value = 'Panamá';
+const requestedProvince = new URLSearchParams(location.search).get('provincia');
+province.value = provinces.includes(requestedProvince) ? requestedProvince : 'Panamá';
 options(vehicle, vehicleTypes);
 filters.append(...categories.map(item => {
   const button = make('button', 'filter', item.name);
