@@ -7,5 +7,5 @@ export default async function handler(req,res){
  const folders=await inspectFolders();
  const ok=folders.every(f=>f.ready);
  return res.status(ok?200:503).json({ok,rootAccessible:true,foldersReady:folders.filter(f=>f.ready).length,foldersExpected:folders.length});
- }catch{return res.status(503).json({ok:false,rootAccessible:false});}
+ }catch(e){const allowed=['OAUTH_CONFIGURATION','OAUTH_REJECTED','FOLDER_NOT_VISIBLE','DRIVE_PERMISSION','DRIVE_REQUEST_FAILED','FOLDER_CONFIGURATION','FOLDER_NOT_WRITABLE'];return res.status(503).json({ok:false,rootAccessible:false,reason:allowed.includes(e.code)?e.code:'CONNECTION_FAILED'});}
 }
