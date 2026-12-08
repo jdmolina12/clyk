@@ -439,6 +439,44 @@ function syncNav() {
 }
 syncNav();
 compactNav.addEventListener('change', syncNav);
+
+// Sample the background once across the four pills and their joins.
+if (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)')) {
+  const cluster = document.querySelector('.mast-cluster');
+  const segments = [...cluster.querySelectorAll(':scope > :is(.brand-chip,.nav-panel,.language-panel,.request-link)')];
+  const clip = byId('mast-glass-shape');
+  const reducedTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
+  const updateGlassPreference = () => cluster.classList.toggle('has-glass', !reducedTransparency.matches);
+  const makeShape = (tag, attributes) => {
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+    return shape;
+  };
+  const glassObserver = new ResizeObserver(() => {
+    const origin = cluster.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(cluster).columnGap);
+    const shapes = [];
+    for (const [index, segment] of segments.entries()) {
+      const bounds = segment.getBoundingClientRect();
+      const x = bounds.left - origin.left;
+      const y = bounds.top - origin.top;
+      const rx = parseFloat(getComputedStyle(segment).borderTopLeftRadius);
+      shapes.push(makeShape('rect', {x, y, width: bounds.width, height: bounds.height, rx}));
+      if (index === 0) continue;
+      const left = x - gap - 13;
+      const top = y + bounds.height / 2 - 17;
+      const profile = [[0, 0], [.19, .08], [.33, .25], [.45, .30], [.55, .30],
+        [.67, .25], [.81, .08], [1, 0], [1, 1], [.81, .92], [.67, .75],
+        [.55, .70], [.45, .70], [.33, .75], [.19, .92], [0, 1]];
+      const points = profile.map(([u, v]) => (left + u * (gap + 26)) + ',' + (top + v * 34));
+      shapes.push(makeShape('polygon', {points: points.join(' ')}));
+    }
+    clip.replaceChildren(...shapes);
+    updateGlassPreference();
+  });
+  for (const element of [cluster, ...segments]) glassObserver.observe(element, {box: 'border-box'});
+  reducedTransparency.addEventListener('change', updateGlassPreference);
+}
 navPanel.querySelector('nav').addEventListener('click', event => {
   if (compactNav.matches && event.target.closest('a')) navPanel.open = false;
 });
