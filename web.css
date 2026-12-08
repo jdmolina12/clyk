@@ -241,14 +241,15 @@ input,select{width:100%;color:var(--ink);min-width:0;min-height:47px;padding:10p
 .map-search-field input{padding:11px 12px 11px 38px;border:1px solid #d9c3ea;background:#fbf7ff;border-radius:11px}
 .map-search-field>span{position:absolute;top:14px;left:13px;width:12px;height:12px;border:1.7px solid #6b3e8c;border-radius:50%;pointer-events:none}
 .map-search-field>span::after{content:"";position:absolute;top:8px;left:8px;width:5px;height:1.7px;transform:rotate(43deg);transform-origin:left;background:#6b3e8c}
-.map-businesses{display:grid;gap:6px;margin-top:9px;width:min(100%,405px)}
+.map-businesses{display:grid;gap:6px;margin-top:9px;width:min(100%,405px);max-height:216px;overflow:auto;overscroll-behavior:contain;padding:1px}
+.map-directory-entry .merchant-avatar{width:32px;height:32px;border-radius:7px;font-size:.73rem}
+.map-directory-entry .merchant-name strong{font-size:.91rem}
+.business-disclosure summary{cursor:pointer}
+.business-disclosure .merchant-identity{display:inline-flex}
+.business-disclosure .merchant-profile{padding-top:9px;border-top:1px solid #e8dcef}
 .map-directory-entry{width:100%;text-align:left;display:flex;align-items:center;gap:8px;min-width:0;padding:7px 10px 7px 6px;
   background:#f9f1ff;border:1px solid #d9c3ea;border-radius:12px;color:var(--ink);transition:background .22s,border-color .22s}
 .map-directory-entry:hover,.map-directory-entry[aria-expanded=true]{background:#fff;border-color:#9b53d5}
-.map-directory-pin{width:32px;height:32px;flex:none}
-.map-directory-copy{display:grid;min-width:0;gap:0}
-.map-directory-copy strong{font-size:.91rem}
-.map-directory-copy small{color:#675374;font-size:.75rem}
 .map-directory-arrow{margin-left:auto;color:#641db0;font-size:1rem}
 .map-hint,.map-no-results{color:#5d4870;font-size:.82rem;margin-top:12px}
 .map-marker-image{width:56px;height:56px;filter:drop-shadow(0 5px 7px #100916a3);transition:scale .23s ease}
@@ -260,6 +261,7 @@ input,select{width:100%;color:var(--ink);min-width:0;min-height:47px;padding:10p
 .map-merchant-pin:hover .map-marker-image,.map-merchant-pin.is-selected .map-marker-image{scale:1.13}
 .map-details{position:absolute;z-index:3;bottom:28px;left:14px;width:min(440px,calc(100% - 28px));padding:12px 15px;
   border:1px solid #dbbaf3;border-radius:16px;background:#fcf7fff0;color:var(--ink);box-shadow:0 13px 32px #0f092247;backdrop-filter:blur(16px)}
+.map-details{max-height:calc(100% - 86px);overflow:auto;overscroll-behavior:contain}
 .motion .map-details:not([hidden]){animation:text-arrive .32s ease-out both}
 .map-details-top{display:flex;align-items:center;gap:9px}
 .map-details-info{min-width:0}
