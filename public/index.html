@@ -88,7 +88,10 @@
           <button class="button button-dark" type="submit"><span data-copy="search">Buscar</span> <span aria-hidden="true">↗</span></button>
         </form>
         <div class="filters" id="filters" aria-label="Categorías de servicio" data-copy-aria-label="categories" role="group"></div>
-        <button id="catalog-account" class="button button-outline" type="button">Registrar mi vehículo</button>
+        <div class="catalog-account-actions">
+          <button id="catalog-account" class="button button-outline" type="button">Registrar mi vehículo</button>
+          <button id="catalog-sign-in" class="button button-outline" type="button" data-copy="accountSignIn">Iniciar sesión</button>
+        </div>
         <div id="business-results" class="business-results"></div>
         <div class="results-meta"><p id="results-status" role="status"></p><p id="demo-label"><span data-copy="demoCatalog">Catálogo de prueba</span></p></div>
         <div class="results" id="results"></div>
@@ -179,10 +182,15 @@
     <p id="checkout-error" class="form-error" role="alert" hidden></p>
 
     <form id="profile-form" class="checkout-step" hidden>
-      <label><span data-copy="profileName">Nombre</span><input id="profile-name" maxlength="80" required></label>
-      <label><span data-copy="profileEmail">Correo electrónico</span><input id="profile-email" type="email" maxlength="120" required></label>
+      <div class="account-visual" aria-hidden="true"><img src="/web/web-assets/clyk-dark.webp" width="103" height="33" alt=""></div>
+      <div class="account-modes" role="group" aria-label="Acceso a Clyk" data-copy-aria-label="accountAccess">
+        <button type="button" data-profile-mode="login" aria-pressed="false" data-copy="accountSignIn">Iniciar sesión</button>
+        <button type="button" data-profile-mode="create" aria-pressed="true" data-copy="accountCreate">Crear cuenta</button>
+      </div>
+      <label id="profile-name-field"><span data-copy="profileName">Nombre</span><input id="profile-name" maxlength="80" autocomplete="off" required></label>
+      <label><span data-copy="profileEmail">Correo electrónico</span><input id="profile-email" type="email" autocomplete="off" maxlength="120" required></label>
       <p class="dialog-note" data-copy="profileNote">Usa datos ficticios. El perfil de prueba se guarda en este navegador.</p>
-      <button type="submit" class="button button-lime" data-copy="saveProfile">Guardar perfil y continuar</button>
+      <button type="submit" class="button button-lime">Crear cuenta de prueba</button>
     </form>
 
     <form id="garage-form" class="checkout-step" hidden>

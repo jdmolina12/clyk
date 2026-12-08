@@ -443,3 +443,20 @@ html{touch-action:manipulation}
   .business-listing .business-head{display:grid;gap:12px}
   .business-summary-price{text-align:left}
 }
+
+.catalog-account-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.catalog-account-actions #catalog-account{margin:0}
+.account-visual{display:flex;align-items:end;min-height:104px;padding:15px;border-radius:18px;background:#22152e url('/web/web-assets/hero-clyk.webp') center 42%/cover}
+.account-visual img{width:103px;padding:7px;background:#241732;border-radius:10px}
+.account-modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:#eee4f8}
+.account-modes button{min-height:44px;border:0;border-radius:999px;background:transparent;color:#492664;font:inherit;font-weight:650}
+.account-modes button[aria-pressed=true]{background:#271735;color:white}
+#booking:has(#profile-form:not([hidden])) #booking-title{font-size:clamp(2rem,5vw,3.1rem)}
+#booking:has(#profile-form:not([hidden])) .dialog-head .overline{visibility:hidden}
+#profile-form input{font-size:16px}
+@media(min-width:840px){
+  #booking:has(#profile-form:not([hidden])){width:min(760px,calc(100vw - 48px))}
+  #profile-form{grid-template-columns:minmax(0,.95fr) minmax(0,1fr);column-gap:20px}
+  #profile-form>:not(.account-visual){grid-column:2}
+  #profile-form .account-visual{grid-column:1;grid-row:1 / span 6;background-position:55% center}
+}

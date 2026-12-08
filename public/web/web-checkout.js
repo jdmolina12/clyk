@@ -16,6 +16,7 @@ const timeSelect = byId('time');
 const payButton = byId('pay-booking');
 
 let selectedOffer;
+let profileMode = 'create';
 let processingPayment = false;
 
 function readDemo(key, fallback) {
@@ -115,11 +116,36 @@ function openOrder(profile, selectedCarId) {
   refreshQuote();
 }
 
+function renderAccountMode() {
+  const creating = profileMode === 'create';
+  const name = byId('profile-name');
+  byId('profile-name-field').hidden = !creating;
+  name.required = creating;
+  for (const button of profileForm.querySelectorAll('[data-profile-mode]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.profileMode === profileMode));
+  }
+  profileForm.querySelector('[type=submit]').textContent = creating
+    ? say('Crear cuenta de prueba', 'Create demo account')
+    : say('Iniciar sesión de prueba', 'Sign in to demo');
+  byId('booking-title').textContent = creating
+    ? say('Crea tu cuenta en Clyk', 'Create your Clyk account')
+    : say('Inicia sesión en Clyk', 'Sign in to Clyk');
+}
+
+profileForm.addEventListener('click', event => {
+  const mode = event.target.closest('[data-profile-mode]')?.dataset.profileMode;
+  if (!mode || mode === profileMode) return;
+  profileMode = mode;
+  formError('');
+  renderAccountMode();
+});
+
 function proceed(addVehicle = false) {
   const profile = activeProfile(checkoutState());
   if (!profile) {
     profileForm.reset();
-    showStep(profileForm, say('Crea tu perfil de prueba.', 'Create your demo profile.'));
+    showStep(profileForm, '');
+    renderAccountMode();
   } else if (addVehicle || !profile.vehicles.length) {
     openGarage();
   } else if (selectedOffer) {
@@ -131,7 +157,8 @@ function proceed(addVehicle = false) {
   }
 }
 
-function startBooking(offer, addVehicle = false) {
+function startBooking(offer, addVehicle = false, mode = 'create') {
+  profileMode = mode;
   selectedOffer = offer;
   dateSelect.value = '';
   timeSelect.replaceChildren();
@@ -180,15 +207,28 @@ profileForm.addEventListener('submit', async event => {
   event.preventDefault();
   const name = byId('profile-name').value.trim();
   const email = byId('profile-email').value.trim().toLowerCase();
-  if (!name) {
+  if (profileMode === 'create' && !name) {
     formError(say('Escribe el nombre de tu perfil de prueba.', 'Enter a name for your demo profile.'));
     return;
   }
   try {
-    await changeCheckout(state => {
-      if (!state.profiles.some(profile => profile.email === email)) state.profiles.push({name, email, vehicles: []});
+    const mode = profileMode;
+    const result = await changeCheckout(state => {
+      const existing = state.profiles.find(profile => profile.email === email);
+      if (mode === 'login' && !existing) return 'missing';
+      if (mode === 'create' && existing) return 'existing';
+      if (mode === 'create') state.profiles.push({name, email, vehicles: []});
       state.activeEmail = email;
+      return 'ready';
     });
+    if (result === 'missing') {
+      formError(say('No hay una cuenta de prueba con ese correo en este navegador.', 'This browser has no demo account with that email.'));
+      return;
+    }
+    if (result === 'existing') {
+      formError(say('Ese correo ya tiene una cuenta de prueba. Usa Iniciar sesión.', 'That email already has a demo account. Use Sign in.'));
+      return;
+    }
     renderBookings();
     proceed();
   } catch {
@@ -381,7 +421,8 @@ function renderBookings() {
       tools.append(garage);
     }
   } else {
-    actions.append(accountButton(say('Registrar o abrir perfil', 'Register or open profile'), 'profile', true));
+    actions.append(accountButton(say('Crear cuenta', 'Create account'), 'profile', true),
+      accountButton(say('Iniciar sesión', 'Sign in'), 'login'));
     tools.replaceChildren(actions);
   }
   const counter = document.querySelector('.request-count');
@@ -423,7 +464,7 @@ requestsDialog.addEventListener('click', async event => {
     } else if (button.dataset.account === 'logout') {
       await changeCheckout(state => { state.activeEmail = ''; });
     } else {
-      startBooking(null, button.dataset.account === 'garage');
+      startBooking(null, button.dataset.account === 'garage', button.dataset.account === 'login' ? 'login' : 'create');
       return;
     }
     renderBookings();
@@ -446,6 +487,7 @@ function syncCatalogVehicle() {
     catalogVehicle = vehicle;
     renderResults();
   }
+  byId('catalog-sign-in').hidden = Boolean(activeProfile(checkoutState()));
   byId('catalog-account').textContent = vehicle
     ? say('Mis vehículos', 'My vehicles') : say('Registrar mi vehículo', 'Register my vehicle');
 }
@@ -457,6 +499,7 @@ byId('catalog-account').addEventListener('click', () => {
     startBooking(null, true);
   }
 });
+byId('catalog-sign-in').addEventListener('click', () => startBooking(null, false, 'login'));
 const vehiclePicker = createVehiclePicker(optionMenu, classLabel);
-document.addEventListener('clyk:language', () => { vehiclePicker.render(); renderBookings(); });
+document.addEventListener('clyk:language', () => { vehiclePicker.render(); if (!profileForm.hidden) renderAccountMode(); renderBookings(); });
 renderBookings();
