@@ -1,4 +1,13 @@
-# Clyk — prototipo interactivo
+# Clyk
+
+## Web y aplicación
+
+- [Web de Clyk](web/index.html). La carpeta [`web/`](web/) contiene la copia completa del borrador web, con Clyk Map, el catálogo y las reservas de prueba. El borrador publicado está en [Vercel](https://clyk-web-draft.vercel.app/) y se despliega desde la rama [`draft/clyk-web`](https://github.com/jdmolina12/clyk/tree/draft/clyk-web).
+- [Prototipo de la aplicación](index.html). Su entrada sigue en la raíz del repositorio.
+
+Ambas versiones se pueden abrir con un servidor HTTP estático. Usa `/` para probar la aplicación y `/web/` para probar la web desde `main`.
+
+## Prototipo de la aplicación
 
 Abrir mediante un servidor HTTP estático o Vercel. No necesita build ni credenciales.
 
