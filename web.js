@@ -14,13 +14,34 @@ const time = byId('time');
 const bookingError = byId('booking-error');
 const storageKey = 'clyk.web.draft.requests';
 const pageSize = 6;
-const money = new Intl.NumberFormat('es-PA', {style: 'currency', currency: 'USD'});
+const languageKey = 'clyk.web.language';
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const languageOptions = [...document.querySelectorAll('[data-language]')];
+const languagePanel = document.querySelector('.language-panel');
+const navPanel = document.querySelector('.nav-panel');
+const compactNav = matchMedia('(max-width: 760px)');
+const copy = [];
+for (const attribute of ['text', 'aria-label', 'alt', 'placeholder', 'content']) {
+  const selector = attribute === 'text' ? 'data-copy' : 'data-copy-' + attribute;
+  for (const element of document.querySelectorAll('[' + selector + ']')) {
+    const key = element.getAttribute(selector);
+    const original = attribute === 'text' ? element.textContent : element.getAttribute(attribute);
+    copy.push({element, attribute, original, translated: englishCopy[key]});
+  }
+}
+let language = 'es';
+try {
+  if (localStorage.getItem(languageKey) === 'en') language = 'en';
+} catch {}
+const say = (spanish, english) => language === 'en' ? english : spanish;
+const numberLocale = () => say('es-PA', 'en-US');
+const money = price => new Intl.NumberFormat(numberLocale(), {style: 'currency', currency: 'USD'}).format(price);
+const serviceCopy = service => language === 'en' ? englishServices[service.id] : [service.name, service.title, service.detail];
+const vehicleName = name => language === 'en' ? englishVehicles[name] ?? name : name;
 const panamaDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'America/Panama', year: 'numeric', month: '2-digit', day: '2-digit',
 });
-const formatDate = new Intl.DateTimeFormat('es-PA', {
-  dateStyle: 'medium', timeZone: 'America/Panama',
-});
+const formatDate = value => new Intl.DateTimeFormat(numberLocale(), {dateStyle: 'medium', timeZone: 'America/Panama'}).format(value);
 const normalize = text => text.toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu, '');
 const provinces = [...new Set(merchantCatalog.map(([name]) => name))];
 const serviceByKey = new Map(demoServices.map(service => [service.key, service]));
@@ -30,6 +51,72 @@ let category = 'all';
 let limit = pageSize;
 let chosen;
 let toastTimer;
+let nearbyAreas;
+let locationMessage = null;
+let locationRequest = 0;
+const radiusKm = 20;
+const locateButtons = [...document.querySelectorAll('[data-locate]')];
+const manualLocation = byId('manual-location');
+
+function renderLocation() {
+  if (locationMessage) byId('location-status').textContent = say(...locationMessage);
+  province.disabled = Boolean(nearbyAreas);
+  manualLocation.hidden = !nearbyAreas;
+}
+
+function distanceKm(latitude, longitude, center) {
+  const radians = Math.PI / 180;
+  const latDelta = (latitude - center[0]) * radians / 2;
+  const lonDelta = (longitude - center[1]) * radians / 2;
+  const chord = Math.sin(latDelta) ** 2 + Math.cos(latitude * radians) * Math.cos(center[0] * radians) * Math.sin(lonDelta) ** 2;
+  return 12742 * Math.asin(Math.sqrt(Math.min(1, chord)));
+}
+
+function finishLocation(message) {
+  locationMessage = message;
+  for (const button of locateButtons) button.disabled = false;
+  renderLocation();
+  applyFilters();
+}
+
+function requestLocation() {
+  byId('servicios').scrollIntoView();
+  if (!navigator.geolocation || !isSecureContext) {
+    finishLocation(['La ubicación no está disponible. Puedes elegir una provincia.', 'Location is unavailable. You can choose a province.']);
+    return;
+  }
+  const request = ++locationRequest;
+  for (const button of locateButtons) button.disabled = true;
+  locationMessage = ['Esperando tu ubicación…', 'Waiting for your location…'];
+  renderLocation();
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    if (request !== locationRequest) return;
+    if (coords.accuracy > radiusKm * 1000) {
+      finishLocation(['La ubicación es demasiado imprecisa. Puedes elegir una provincia.', 'Your location is too imprecise. You can choose a province.']);
+      return;
+    }
+    const latitude = Math.round(coords.latitude * 100) / 100;
+    const longitude = Math.round(coords.longitude * 100) / 100;
+    nearbyAreas = new Map();
+    for (const [area, center] of Object.entries(catalogAreaCenters)) {
+      const distance = distanceKm(latitude, longitude, center);
+      if (distance <= radiusKm) nearbyAreas.set(area, distance);
+    }
+    finishLocation(['Mostrando zonas a un máximo de 20 km en línea recta.', 'Showing areas within 20 km as the crow flies.']);
+  }, error => {
+    if (request !== locationRequest) return;
+    finishLocation(error.code === 1
+      ? ['El navegador no dio acceso a tu ubicación. Puedes elegir una provincia.', 'Your browser did not allow location access. You can choose a province.']
+      : ['No pudimos obtener tu ubicación. Intenta de nuevo o elige una provincia.', 'We could not get your location. Try again or choose a province.']);
+  }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 0});
+}
+for (const button of locateButtons) button.addEventListener('click', requestLocation);
+manualLocation.addEventListener('click', () => {
+  locationRequest += 1;
+  nearbyAreas = undefined;
+  finishLocation(['Elige una provincia para ver sus servicios.', 'Choose a province to see its services.']);
+  province.focus();
+});
 
 function make(tag, className, text) {
   const element = document.createElement(tag);
@@ -43,42 +130,52 @@ function options(select, values) {
 }
 
 function serviceCard(service) {
+  const [name, title, detail] = serviceCopy(service);
   const card = make('article', 'service-card');
   const top = make('div', 'service-top');
   const bottom = make('div', 'service-end');
-  const action = make('button', 'button button-outline', 'Elegir servicio ↗');
+  const action = make('button', 'button button-outline', say('Elegir servicio ↗', 'Choose service ↗'));
   action.type = 'button';
   action.dataset.service = service.key;
-  action.setAttribute('aria-label', 'Elegir ' + service.title + ' en ' + service.shop);
-  top.append(make('span', 'service-category', service.name), make('span', 'service-time', service.minutes + ' min'));
-  bottom.append(make('span', 'service-price', money.format(service.price)), action);
-  card.append(
-    top,
-    make('h3', '', service.title),
-    make('p', 'service-shop', service.shop + ' · ' + service.town),
-    make('p', 'service-description', service.detail),
-    bottom,
-  );
+  action.setAttribute('aria-label', say('Elegir ' + title + ' en ', 'Choose ' + title + ' at ') + service.shop);
+  top.append(make('span', 'service-category', name), make('span', 'service-time', service.minutes + ' min'));
+  bottom.append(make('span', 'service-price', money(service.price)), action);
+  const shop = make('p', 'service-shop', service.shop + ' · ' + service.town);
+  if (nearbyAreas) {
+    const distance = Math.round(nearbyAreas.get(service.town));
+    const label = distance === 0 ? say('Zona a menos de 1 km', 'Area less than 1 km away')
+      : say('Zona a unos ', 'Area about ') + distance + ' km';
+    shop.append(make('span', 'service-distance', label));
+  }
+  card.append(top, make('h3', '', title), shop, make('p', 'service-description', detail), bottom);
   return card;
 }
 
 function renderResults() {
   const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
   const matching = demoServices.filter(service =>
-    service.province === province.value &&
+    (nearbyAreas ? nearbyAreas.has(service.town) : service.province === province.value) &&
     (category === 'all' || service.id === category) &&
-    terms.every(term => normalize([service.name, service.title, service.shop, service.town, service.detail].join(' ')).includes(term)),
+    terms.every(term => normalize([
+      service.name, service.title, service.detail, service.shop, service.town, ...englishServices[service.id],
+    ].join(' ')).includes(term)),
   );
-
-  byId('results-status').textContent = matching.length + (matching.length === 1 ? ' servicio en ' : ' servicios en ') + province.value;
+  if (nearbyAreas) matching.sort((a, b) => nearbyAreas.get(a.town) - nearbyAreas.get(b.town));
+  const label = matching.length === 1 ? say(' servicio', ' service') : say(' servicios', ' services');
+  byId('results-status').textContent = matching.length + label +
+    (nearbyAreas ? say(' cerca de ti', ' near you') : say(' en ', ' in ') + province.value);
   if (matching.length) {
     results.replaceChildren(...matching.slice(0, limit).map(serviceCard));
   } else {
     const empty = make('div', 'empty');
-    const reset = make('button', 'button button-outline', 'Quitar filtros');
-    reset.type = 'button';
-    reset.dataset.reset = '';
-    empty.append(make('p', '', 'No encontramos servicios con esos filtros.'), reset);
+    if (nearbyAreas?.size === 0) {
+      empty.textContent = say('El catálogo de prueba no tiene comercios dentro de este radio. Puedes elegir una provincia.', 'The demo catalog has no shops within this radius. You can choose a province.');
+    } else {
+      const reset = make('button', 'button button-outline', say('Quitar filtros', 'Clear filters'));
+      reset.type = 'button';
+      reset.dataset.reset = '';
+      empty.append(make('p', '', say('No encontramos servicios con esos filtros.', 'No services match those filters.')), reset);
+    }
     results.replaceChildren(empty);
   }
   showMore.hidden = matching.length <= limit;
@@ -128,24 +225,25 @@ function renderRequests() {
 
   const history = byId('request-history');
   if (!entries.length) {
-    history.replaceChildren(make('p', 'dialog-note', 'Todavía no tienes solicitudes. Elige un servicio para probar cómo se agenda una visita.'));
+    history.replaceChildren(make('p', 'dialog-note', say('Todavía no tienes solicitudes. Elige un servicio para probar cómo se agenda una visita.', 'You do not have any requests yet. Choose a service to try scheduling a visit.')));
     return;
   }
   history.replaceChildren(...entries.map(entry => {
     const service = serviceByKey.get(entry.service);
     const card = make('article', 'history-entry');
     const stamp = new Date(entry.date + 'T12:00:00-05:00');
+    const [, title] = serviceCopy(service);
     card.append(
-      make('h3', '', service.title),
-      make('p', '', service.shop + ' · ' + entry.vehicle),
-      make('p', '', formatDate.format(stamp) + ' · ' + entry.time + ' · ' + money.format(service.price)),
-      make('p', '', entry.cancelled ? 'Cancelada' : 'Guardada como prueba'),
+      make('h3', '', title),
+      make('p', '', service.shop + ' · ' + vehicleName(entry.vehicle)),
+      make('p', '', formatDate(stamp) + ' · ' + entry.time + ' · ' + money(service.price)),
+      make('p', '', entry.cancelled ? say('Cancelada', 'Canceled') : say('Guardada como prueba', 'Saved as a demo')),
     );
     if (!entry.cancelled) {
-      const cancel = make('button', '', 'Cancelar solicitud');
+      const cancel = make('button', '', say('Cancelar solicitud', 'Cancel request'));
       cancel.type = 'button';
       cancel.dataset.cancel = entry.id;
-      cancel.setAttribute('aria-label', 'Cancelar solicitud de ' + service.title + ' del ' + formatDate.format(stamp) + ' a las ' + entry.time);
+      cancel.setAttribute('aria-label', say('Cancelar solicitud de ' + title + ' del ', 'Cancel ' + title + ' request for ') + formatDate(stamp) + say(' a las ', ' at ') + entry.time);
       card.append(cancel);
     }
     return card;
@@ -200,7 +298,7 @@ results.addEventListener('click', event => {
   date.min = panamaDate.format(new Date());
   date.value = panamaDate.format(new Date(Date.now() + 86400000));
   byId('booking-summary').textContent = [
-    chosen.title, chosen.shop, chosen.province, money.format(chosen.price),
+    serviceCopy(chosen)[1], chosen.shop, chosen.province, money(chosen.price),
   ].join(' · ');
   booking.showModal();
 });
@@ -214,12 +312,12 @@ byId('booking-form').addEventListener('submit', event => {
   event.preventDefault();
   if (!chosen) return;
   if (new Date(date.value + 'T' + time.value + ':00-05:00') <= new Date()) {
-    showBookingError('Selecciona una fecha y hora futuras.');
+    showBookingError(say('Selecciona una fecha y hora futuras.', 'Choose a future date and time.'));
     return;
   }
   const entries = readRequests();
   if (entries.some(entry => entry && !entry.cancelled && entry.service === chosen.key && entry.date === date.value && entry.time === time.value)) {
-    showBookingError('Ya tienes una solicitud guardada para este servicio y horario.');
+    showBookingError(say('Ya tienes una solicitud guardada para este servicio y horario.', 'You already have a request for this service and time.'));
     return;
   }
   const entry = {
@@ -227,7 +325,7 @@ byId('booking-form').addEventListener('submit', event => {
     service: chosen.key, vehicle: vehicle.value, date: date.value, time: time.value, cancelled: false,
   };
   if (!saveRequests([entry, ...entries])) {
-    showBookingError('Este navegador no pudo guardar la solicitud.');
+    showBookingError(say('Este navegador no pudo guardar la solicitud.', 'This browser could not save the request.'));
     return;
   }
   booking.close();
@@ -242,9 +340,9 @@ requests.addEventListener('click', event => {
   if (saveRequests(entries.map(entry => entry?.id === id ? {...entry, cancelled: true} : entry))) {
     renderRequests();
     requests.querySelector('[data-close]').focus();
-    showToast('Solicitud cancelada.');
+    showToast(say('Solicitud cancelada.', 'Request canceled.'));
   } else {
-    showToast('El navegador no pudo cancelar la solicitud.');
+    showToast(say('El navegador no pudo cancelar la solicitud.', 'The browser could not cancel the request.'));
   }
 });
 
@@ -261,10 +359,110 @@ window.addEventListener('storage', event => {
   if (event.key === storageKey || event.key === null) renderRequests();
 });
 
-applyFilters();
-renderRequests();
+const headline = byId('hero-title');
+const typeLines = [...headline.querySelectorAll('.type-text')];
+const typeSizes = [...headline.querySelectorAll('.type-size')];
+let typeTimer;
 
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function renderHeadline(animate) {
+  clearTimeout(typeTimer);
+  const [first, second] = language === 'en' ? ['Your car,', 'one '] : ['Tu carro,', 'a un '];
+  headline.setAttribute('aria-label', first + ' ' + second + 'Clyk.');
+  const prefix = typeLines[1].querySelector('span');
+  const accent = typeLines[1].querySelector('em');
+  const typeParts = [[typeLines[0], first], [prefix, second], [accent, 'Clyk.']];
+  typeSizes[0].textContent = first;
+  typeSizes[1].firstChild.textContent = second;
+
+  const applyLetters = count => {
+    for (const [element, full] of typeParts) {
+      element.textContent = full.slice(0, Math.max(0, count));
+      count -= full.length;
+    }
+  };
+  const total = first.length + second.length + 5;
+  typeLines.forEach(line => line.classList.remove('typing'));
+  if (!animate || reducedMotion.matches) {
+    applyLetters(total);
+    return;
+  }
+  let count = 0;
+  function typeNext() {
+    applyLetters(count);
+    typeLines[0].classList.toggle('typing', count <= first.length);
+    typeLines[1].classList.toggle('typing', count > first.length && count < total);
+    if (count === total) return;
+    count += 1;
+    typeTimer = setTimeout(typeNext, count === first.length + 1 ? 155 : 49);
+  }
+  typeNext();
+}
+
+function renderLanguage(animate = false) {
+  document.documentElement.lang = say('es-PA', 'en');
+  document.title = say('Clyk | Servicios para tu carro, cerca de ti', 'Clyk | Car services near you');
+  byId('language-code').textContent = language.toUpperCase();
+  byId('language-label').setAttribute('aria-label', say('Idioma: Español', 'Language: English'));
+  for (const {element, attribute, original, translated} of copy) {
+    const value = say(original, translated ?? original);
+    if (attribute === 'text') element.textContent = value;
+    else element.setAttribute(attribute, value);
+  }
+  for (const button of languageOptions) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === language));
+  }
+  for (const button of filters.children) {
+    button.textContent = button.dataset.category === 'all'
+      ? say('Todos', 'All') : serviceCopy(serviceTypes.find(service => service.id === button.dataset.category))[0];
+  }
+  for (const option of vehicle.options) option.textContent = vehicleName(option.value);
+  for (const option of time.options) {
+    const stamp = new Date('2026-01-01T' + option.value + ':00-05:00');
+    option.textContent = new Intl.DateTimeFormat(numberLocale(), {hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Panama'}).format(stamp);
+  }
+  renderHeadline(animate);
+  renderLocation();
+  renderResults();
+  renderRequests();
+}
+for (const button of languageOptions) {
+  button.addEventListener('click', () => {
+    language = button.dataset.language;
+    try { localStorage.setItem(languageKey, language); } catch {}
+    renderLanguage();
+    languagePanel.open = false;
+    byId('language-label').focus();
+  });
+}
+function syncNav() {
+  navPanel.open = !compactNav.matches;
+}
+syncNav();
+compactNav.addEventListener('change', syncNav);
+navPanel.querySelector('nav').addEventListener('click', event => {
+  if (compactNav.matches && event.target.closest('a')) navPanel.open = false;
+});
+document.addEventListener('click', event => {
+  if (!languagePanel.contains(event.target)) languagePanel.open = false;
+  if (compactNav.matches && !navPanel.contains(event.target)) navPanel.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  for (const panel of [languagePanel, ...(compactNav.matches ? [navPanel] : [])]) {
+    if (!panel.open) continue;
+    panel.open = false;
+    if (panel.contains(document.activeElement)) panel.querySelector('summary').focus();
+  }
+});
+let firstVisit = true;
+try {
+  firstVisit = !sessionStorage.getItem('clyk.web.seen-intro');
+  sessionStorage.setItem('clyk.web.seen-intro', '1');
+} catch {}
+renderLanguage(firstVisit);
+applyFilters();
+reducedMotion.addEventListener('change', () => renderHeadline(false));
+
 const reveal = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (entry.isIntersecting) {

@@ -4,106 +4,125 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#121116">
-  <meta name="description" content="Explora servicios automotrices por provincia y prueba cómo solicitar una cita con Clyk.">
+  <meta name="description" content="Explora servicios automotrices por provincia y prueba cómo solicitar una cita con Clyk." data-copy-content="description">
   <title>Clyk | Servicios para tu carro, cerca de ti</title>
   <link rel="icon" href="web-assets/clyk-04.svg" type="image/svg+xml">
   <link rel="preload" href="web-assets/urw-gothic-demi.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="web.css">
   <script defer src="demo-catalog.js"></script>
+  <script defer src="web-copy.js"></script>
   <script defer src="web.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Saltar al contenido</a>
+  <a class="skip" href="#main"><span data-copy="skip">Saltar al contenido</span></a>
   <header class="masthead">
     <div class="wrap mast-inner">
-      <a class="wordmark" href="#inicio" aria-label="Clyk, inicio"><img src="web-assets/clyk-dark.webp" width="103" height="33" alt="Clyk"></a>
-      <nav aria-label="Navegación principal">
-        <a href="#servicios">Servicios</a><a href="#como-funciona">Cómo funciona</a><a href="#preguntas">Ayuda</a>
-      </nav>
-      <button class="request-link" type="button" data-open-requests><span aria-hidden="true">↗</span> Mis solicitudes <span class="request-count" hidden></span></button>
+      <a class="wordmark brand-chip" href="#inicio" aria-label="Clyk, inicio" data-copy-aria-label="homeLabel"><img src="web-assets/clyk-dark.webp" width="103" height="33" alt="Clyk"></a>
+      <details class="nav-panel" open>
+        <summary><span class="menu-icon" aria-hidden="true">☰</span><span data-copy="menu">Menú</span></summary>
+        <nav aria-label="Navegación principal" data-copy-aria-label="navigation">
+          <a href="#inicio" aria-current="location" data-copy="home">Inicio</a><a href="#servicios" data-copy="services">Servicios</a><a href="#como-funciona" data-copy="how">Cómo funciona</a><a href="#preguntas" data-copy="help">Ayuda</a>
+        </nav>
+      </details>
+      <details class="language-panel">
+        <summary id="language-label" aria-label="Idioma: Español"><span class="globe-icon" aria-hidden="true"></span><span id="language-code">ES</span><span class="chevron" aria-hidden="true"></span></summary>
+        <div class="language-options" aria-labelledby="language-label">
+          <button type="button" lang="es" data-language="es" aria-pressed="true">Español</button>
+          <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
+        </div>
+      </details>
+      <button class="request-link" type="button" data-open-requests><span aria-hidden="true">↗</span> <span data-copy="myRequests">Mis solicitudes</span> <span class="request-count" hidden></span></button>
+      <div class="page-progress" aria-hidden="true"></div>
     </div>
-    <div class="page-progress" aria-hidden="true"></div>
   </header>
 
   <main id="main">
     <section class="hero" id="inicio" aria-labelledby="hero-title">
       <div class="wrap hero-wrap">
         <div class="hero-content">
-          <p class="overline"><span class="signal"></span> Servicios automotrices en Panamá</p>
-          <h1 id="hero-title">Tu carro,<br>a un <em>Clyk.</em></h1>
-          <p class="hero-description">Encuentra lavados, detailing y talleres cerca de ti. Compara servicios y elige cuándo llevar tu carro.</p>
+          <h1 id="hero-title" aria-label="Tu carro, a un Clyk.">
+            <span class="type-line"><span class="type-size" aria-hidden="true">Tu carro,</span><span class="type-text" aria-hidden="true">Tu carro,</span></span>
+            <span class="type-line"><span class="type-size" aria-hidden="true">a un <em>Clyk.</em></span><span class="type-text" aria-hidden="true"><span>a un </span><em>Clyk.</em></span></span>
+          </h1>
+          <p class="hero-description"><span data-copy="heroIntro">Encuentra lavados, detailing y talleres cerca de ti. Compara servicios y elige cuándo llevar tu carro.</span></p>
           <div class="hero-actions">
-            <a class="button button-lime" href="#servicios">Explorar servicios <span aria-hidden="true">↗</span></a>
-            <a class="hero-secondary" href="#como-funciona">Cómo funciona <span aria-hidden="true">↓</span></a>
+            <a class="button button-lime" href="#servicios"><span data-copy="explore">Explorar servicios</span> <span aria-hidden="true">↗</span></a>
+            <button class="hero-secondary" type="button" data-locate><span aria-hidden="true" class="location-pin"></span><span data-copy="nearMe">Cerca de mí</span></button>
           </div>
         </div>
         <figure class="hero-art">
-          <img class="hero-image" src="web-assets/hero-clyk.webp" alt="Crossover grafito en un estudio de detailing con luz violeta" width="1536" height="1024" fetchpriority="high">
+          <img class="hero-image" src="web-assets/hero-clyk.webp" alt="Crossover grafito en un estudio de detailing con luz violeta" data-copy-alt="heroAlt" width="1536" height="1024" fetchpriority="high">
           <span class="frame-corner corner-top" aria-hidden="true"></span><span class="frame-corner corner-bottom" aria-hidden="true"></span>
-          <figcaption><img src="web-assets/clyk-04.svg" width="62" height="62" alt=""><span><strong>El cuidado empieza cerca.</strong><small>Explora las 10 provincias</small></span></figcaption>
+          <figcaption><img src="web-assets/clyk-04.svg" width="62" height="62" alt=""><span><strong><span data-copy="careNearby">El cuidado empieza cerca.</span></strong><small><span data-copy="tenProvinces">Explora las 10 provincias</span></small></span></figcaption>
         </figure>
-        <a class="hero-scroll" href="#servicios" aria-label="Desplazarse a los servicios"><span aria-hidden="true">↓</span> Desliza para explorar</a>
+        <a class="hero-scroll" href="#servicios" aria-label="Desplazarse a los servicios" data-copy-aria-label="scrollLabel"><span aria-hidden="true">↓</span> <span data-copy="scrollExplore">Desliza para explorar</span></a>
       </div>
     </section>
 
     <section id="servicios" class="catalog" aria-labelledby="catalog-title">
       <div class="wrap">
         <div class="section-head reveal">
-          <div><p class="overline"><img src="web-assets/clyk-02.svg" width="19" height="19" alt=""> Encuentra lo que necesitas</p><h2 id="catalog-title">Pon tu carro<br><em>al día.</em></h2></div>
-          <p>Escoge tu provincia y encuentra servicios para el próximo lavado, el mantenimiento o una revisión.</p>
+          <div><p class="overline"><img src="web-assets/clyk-02.svg" width="19" height="19" alt=""> <span data-copy="catalogLead">Encuentra lo que necesitas</span></p><h2 id="catalog-title"><span data-copy="catalogFirst">Pon tu carro</span><br><em><span data-copy="catalogAccent">al día.</span></em></h2></div>
+          <p data-copy="catalogIntro">Usa tu ubicación o elige una provincia para encontrar lavados, mantenimiento y revisiones cerca de ti.</p>
+        </div>
+        <div class="location-bar">
+          <button class="button button-outline" type="button" data-locate><span aria-hidden="true" class="location-pin"></span><span data-copy="useLocation">Usar mi ubicación</span></button>
+          <button class="button button-outline" type="button" id="manual-location" hidden><span data-copy="chooseProvince">Elegir provincia</span></button>
+          <p id="location-status" role="status" data-copy="locationIntro">Usamos tu ubicación aproximada para buscar cerca de ti.</p>
         </div>
         <form class="finder" role="search">
-          <label><span>Provincia</span><select id="province" name="provincia" aria-label="Provincia"></select></label>
-          <label><span>Buscar un servicio</span><input type="search" id="search" name="buscar" placeholder="Ej. lavado, llantas o Costa Verde" maxlength="100"></label>
-          <button class="button button-dark" type="submit">Buscar <span aria-hidden="true">↗</span></button>
+          <label><span><span data-copy="province">Provincia</span></span><select id="province" name="provincia" aria-label="Provincia" data-copy-aria-label="province"></select></label>
+          <label><span><span data-copy="searchLabel">Buscar un servicio</span></span><input type="search" id="search" name="buscar" placeholder="Ej. lavado, llantas o Costa Verde" data-copy-placeholder="searchPlaceholder" maxlength="100"></label>
+          <button class="button button-dark" type="submit"><span data-copy="search">Buscar</span> <span aria-hidden="true">↗</span></button>
         </form>
-        <div class="filters" id="filters" aria-label="Categorías de servicio" role="group"></div>
-        <div class="results-meta"><p id="results-status" role="status"></p><p>Catálogo de prueba</p></div>
+        <div class="filters" id="filters" aria-label="Categorías de servicio" data-copy-aria-label="categories" role="group"></div>
+        <div class="results-meta"><p id="results-status" role="status"></p><p><span data-copy="demoCatalog">Catálogo de prueba</span></p></div>
         <div class="results" id="results"></div>
-        <div class="more"><button type="button" class="button button-outline" id="show-more" hidden>Ver más servicios <span aria-hidden="true">↓</span></button></div>
+        <div class="more"><button type="button" class="button button-outline" id="show-more" hidden><span data-copy="more">Ver más servicios</span> <span aria-hidden="true">↓</span></button></div>
       </div>
     </section>
 
     <section id="como-funciona" class="journey" aria-labelledby="journey-title">
       <div class="wrap">
         <div class="section-head reveal">
-          <div><p class="overline"><img src="web-assets/clyk-02.svg" width="19" height="19" alt=""> Cómo funciona</p><h2 id="journey-title">De la búsqueda<br><em>a la cita.</em></h2></div>
-          <p>Tú eliges el servicio, el vehículo y el horario. Aquí puedes recorrer el proceso de principio a fin.</p>
+          <div><p class="overline"><img src="web-assets/clyk-02.svg" width="19" height="19" alt=""> <span data-copy="how">Cómo funciona</span></p><h2 id="journey-title"><span data-copy="journeyFirst">De la búsqueda</span><br><em><span data-copy="journeyAccent">a la cita.</span></em></h2></div>
+          <p><span data-copy="journeyIntro">Tú eliges el servicio, el vehículo y el horario. Aquí puedes recorrer el proceso de principio a fin.</span></p>
         </div>
         <ol class="road">
-          <li class="road-step"><span class="marker">01</span><div><h3>Elige tu provincia.</h3><p>Busca por categoría, ciudad o nombre del comercio.</p></div></li>
-          <li class="road-step"><span class="marker">02</span><div><h3>Compara opciones.</h3><p>Revisa qué incluye el servicio, cuánto tarda y su precio de referencia.</p></div></li>
-          <li class="road-step"><span class="marker">03</span><div><h3>Escoge tu horario.</h3><p>Selecciona tu vehículo, una fecha y la hora. Consulta o cancela en Mis solicitudes.</p></div></li>
+          <li class="road-step"><span class="marker">01</span><div><h3 data-copy="pickArea">Encuentra tu zona.</h3><p data-copy="browseArea">Usa tu ubicación o busca por provincia, categoría, ciudad o comercio.</p></div></li>
+          <li class="road-step"><span class="marker">02</span><div><h3><span data-copy="compare">Compara opciones.</span></h3><p><span data-copy="compareIntro">Revisa qué incluye el servicio, cuánto tarda y su precio de referencia.</span></p></div></li>
+          <li class="road-step"><span class="marker">03</span><div><h3><span data-copy="schedule">Escoge tu horario.</span></h3><p><span data-copy="scheduleIntro">Selecciona tu vehículo, una fecha y la hora. Consulta o cancela en Mis solicitudes.</span></p></div></li>
         </ol>
-        <a class="button button-lime" href="#servicios">Buscar un servicio <span aria-hidden="true">↗</span></a>
+        <a class="button button-lime" href="#servicios"><span data-copy="searchLabel">Buscar un servicio</span> <span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
     <section class="brand-story wrap" aria-labelledby="brand-title">
       <div class="brand-grid reveal">
-        <figure class="gallery" aria-label="Galería de Clyk">
-          <div class="gallery-track" id="gallery-track" tabindex="0" aria-label="Imágenes de Clyk">
-            <img loading="lazy" src="web-assets/local.webp" alt="Letrero de Clyk en un autolavado rodeado de vegetación tropical" width="1120" height="746">
-            <img loading="lazy" src="web-assets/stickers.webp" alt="Calcomanías de Clyk con sus versiones en negro, violeta y lima" width="1120" height="746">
-            <img loading="lazy" src="web-assets/app.webp" alt="Dos pantallas con el diseño móvil de Clyk" width="1120" height="746">
+        <figure class="gallery" aria-label="Galería de Clyk" data-copy-aria-label="gallery">
+          <div class="gallery-track" id="gallery-track" tabindex="0" aria-label="Imágenes de Clyk" data-copy-aria-label="galleryImages">
+            <img loading="lazy" src="web-assets/local.webp" alt="Letrero de Clyk en un autolavado rodeado de vegetación tropical" data-copy-alt="galleryLocal" width="1120" height="746">
+            <img loading="lazy" src="web-assets/stickers.webp" alt="Calcomanías de Clyk con sus versiones en negro, violeta y lima" data-copy-alt="galleryStickers" width="1120" height="746">
+            <img loading="lazy" src="web-assets/app.webp" alt="Dos pantallas con el diseño móvil de Clyk" data-copy-alt="galleryApp" width="1120" height="746">
           </div>
           <figcaption class="gallery-controls">
-            <button type="button" data-gallery-step="-1" aria-label="Imagen anterior" aria-controls="gallery-track">←</button>
+            <button type="button" data-gallery-step="-1" aria-label="Imagen anterior" data-copy-aria-label="previous" aria-controls="gallery-track">←</button>
             <span id="gallery-status" aria-live="polite">1 / 3</span>
-            <button type="button" data-gallery-step="1" aria-label="Siguiente imagen" aria-controls="gallery-track">→</button>
+            <button type="button" data-gallery-step="1" aria-label="Siguiente imagen" data-copy-aria-label="next" aria-controls="gallery-track">→</button>
           </figcaption>
         </figure>
-        <div class="brand-copy"><p class="overline">Clyk en Panamá</p><h2 id="brand-title">El cuidado de tu carro <em>empieza cerca.</em></h2><p>Clyk reúne opciones de servicio y te permite descubrir comercios automotrices de tu zona desde un solo lugar.</p><img src="web-assets/clyk-03.svg" width="66" height="66" alt=""></div>
+        <div class="brand-copy"><p class="overline"><span data-copy="localLead">Clyk en Panamá</span></p><h2 id="brand-title"><span data-copy="localFirst">El cuidado de tu carro</span> <em><span data-copy="localAccent">empieza cerca.</span></em></h2><p><span data-copy="localIntro">Clyk reúne opciones de servicio y te permite descubrir comercios automotrices de tu zona desde un solo lugar.</span></p><img src="web-assets/clyk-03.svg" width="66" height="66" alt=""></div>
       </div>
     </section>
 
     <section class="questions wrap" id="preguntas" aria-labelledby="faq-title">
-      <div class="faq-title reveal"><p class="overline">Ayuda</p><h2 id="faq-title">Preguntas<br><em>frecuentes.</em></h2></div>
+      <div class="faq-title reveal"><p class="overline"><span data-copy="help">Ayuda</span></p><h2 id="faq-title"><span data-copy="faqFirst">Preguntas</span><br><em><span data-copy="faqAccent">frecuentes.</span></em></h2></div>
       <div class="accordion">
-        <details><summary>¿Qué servicios puedo encontrar?</summary><p>Lavados, detailing, llantas, baterías, aceite, mecánica, frenos y chapistería. Las categorías disponibles varían por provincia.</p></details>
-        <details><summary>¿Se confirma una cita de verdad?</summary><p>Esta versión es un borrador interactivo. Los precios y horarios son de ejemplo y tus solicitudes se guardan en este navegador. Clyk no cobra ni avisa a los comercios.</p></details>
-        <details><summary>¿Necesito una cuenta?</summary><p>Puedes explorar y enviar una solicitud de prueba sin registrarte. Utiliza Mis solicitudes para verla o cancelarla en el mismo navegador.</p></details>
-        <details><summary>¿Puedo seguir probando la versión de la app?</summary><p>Sí. La <a href="app.html">versión para aplicación</a> sigue disponible con sus pantallas de perfil, garaje y ofertas de prueba.</p></details>
+        <details><summary data-copy="locationQuestion">¿Cómo se usa mi ubicación?</summary><p data-copy="locationAnswer">Si das permiso, Clyk busca dentro de 20 km en línea recta. La distancia se estima al centro de cada zona y tu ubicación se usa en esta página sin guardarla ni enviarla.</p></details>
+        <details><summary><span data-copy="servicesQuestion">¿Qué servicios puedo encontrar?</span></summary><p><span data-copy="servicesAnswer">Lavados, detailing, llantas, baterías, aceite, mecánica, frenos y chapistería. Las categorías disponibles varían por provincia.</span></p></details>
+        <details><summary><span data-copy="demoQuestion">¿Se confirma una cita de verdad?</span></summary><p><span data-copy="demoAnswer">Esta versión es un borrador interactivo. Los precios y horarios son de ejemplo y tus solicitudes se guardan en este navegador. Clyk no cobra ni avisa a los comercios.</span></p></details>
+        <details><summary><span data-copy="accountQuestion">¿Necesito una cuenta?</span></summary><p><span data-copy="accountAnswer">Puedes explorar y enviar una solicitud de prueba sin registrarte. Utiliza Mis solicitudes para verla o cancelarla en el mismo navegador.</span></p></details>
+        <details><summary><span data-copy="appQuestion">¿Puedo seguir probando la versión de la app?</span></summary><p><span data-copy="appBefore">Sí. La</span> <a href="app.html"><span data-copy="appLink">versión para aplicación</span></a> <span data-copy="appAfter">sigue disponible con sus pantallas de perfil, garaje y ofertas de prueba.</span></p></details>
       </div>
     </section>
   </main>
@@ -111,38 +130,38 @@
   <footer class="footer">
     <div class="wrap">
       <div class="footer-main reveal">
-        <div><p class="overline"><span class="signal"></span> Hecho para Panamá</p><h2>Todo empieza<br>con un <em>Clyk.</em></h2></div>
-        <a class="button button-lime" href="#servicios">Explorar servicios <span aria-hidden="true">↗</span></a>
+        <div><p class="overline"><span class="signal"></span> <span data-copy="made">Hecho para Panamá</span></p><h2><span data-copy="footerFirst">Todo empieza</span><br><span data-copy="footerAccent">con un</span> <em>Clyk.</em></h2></div>
+        <a class="button button-lime" href="#servicios"><span data-copy="explore">Explorar servicios</span> <span aria-hidden="true">↗</span></a>
       </div>
       <div class="footer-bar">
-        <a class="wordmark" href="#inicio" aria-label="Clyk, inicio"><img src="web-assets/clyk-dark.webp" width="103" height="33" alt="Clyk"></a>
-        <p>Clyk · Borrador web</p>
-        <a href="#inicio">Volver arriba <span aria-hidden="true">↑</span></a>
+        <a class="wordmark" href="#inicio" aria-label="Clyk, inicio" data-copy-aria-label="homeLabel"><img src="web-assets/clyk-dark.webp" width="103" height="33" alt="Clyk"></a>
+        <p><span data-copy="draft">Clyk · Borrador web</span></p>
+        <a href="#inicio"><span data-copy="top">Volver arriba</span> <span aria-hidden="true">↑</span></a>
       </div>
     </div>
   </footer>
 
   <dialog id="booking" aria-labelledby="booking-title">
-    <div class="dialog-head"><p class="overline">Solicitud de prueba</p><button type="button" class="close" data-close aria-label="Cerrar">×</button></div>
-    <h2 id="booking-title">Agenda tu visita.</h2>
+    <div class="dialog-head"><p class="overline"><span data-copy="demoRequest">Solicitud de prueba</span></p><button type="button" class="close" data-close aria-label="Cerrar" data-copy-aria-label="close">×</button></div>
+    <h2 id="booking-title"><span data-copy="bookTitle">Agenda tu visita.</span></h2>
     <p id="booking-summary"></p>
     <form id="booking-form">
-      <label>Vehículo<select id="vehicle" name="vehiculo" required></select></label>
+      <label><span data-copy="vehicle">Vehículo</span><select id="vehicle" name="vehiculo" required></select></label>
       <div class="booking-fields">
-        <label>Fecha<input id="date" type="date" name="fecha" required></label>
-        <label>Horario<select id="time" name="hora" required><option value="09:00">9:00 a. m.</option><option value="11:00">11:00 a. m.</option><option value="14:00">2:00 p. m.</option><option value="16:00">4:00 p. m.</option></select></label>
+        <label><span data-copy="date">Fecha</span><input id="date" type="date" name="fecha" required></label>
+        <label><span data-copy="time">Horario</span><select id="time" name="hora" required><option value="09:00">9:00 a. m.</option><option value="11:00">11:00 a. m.</option><option value="14:00">2:00 p. m.</option><option value="16:00">4:00 p. m.</option></select></label>
       </div>
-      <p class="dialog-note">La solicitud se guardará en este navegador. No habrá cargo ni aviso al comercio.</p>
+      <p class="dialog-note"><span data-copy="bookNote">La solicitud se guardará en este navegador. No habrá cargo ni aviso al comercio.</span></p>
       <p id="booking-error" role="alert" hidden></p>
-      <button class="button button-lime" type="submit">Guardar solicitud <span aria-hidden="true">↗</span></button>
+      <button class="button button-lime" type="submit"><span data-copy="saveRequest">Guardar solicitud</span> <span aria-hidden="true">↗</span></button>
     </form>
   </dialog>
   <dialog id="requests" aria-labelledby="requests-title">
-    <div class="dialog-head"><p class="overline">Guardadas en este navegador</p><button type="button" class="close" data-close aria-label="Cerrar">×</button></div>
-    <h2 id="requests-title">Mis solicitudes.</h2>
+    <div class="dialog-head"><p class="overline"><span data-copy="savedHere">Guardadas en este navegador</span></p><button type="button" class="close" data-close aria-label="Cerrar" data-copy-aria-label="close">×</button></div>
+    <h2 id="requests-title"><span data-copy="requestsTitle">Mis solicitudes.</span></h2>
     <div id="request-history"></div>
   </dialog>
   <p class="toast" id="toast" role="status" aria-live="polite"></p>
-  <noscript><p class="noscript">Activa JavaScript para explorar el catálogo y probar las solicitudes.</p></noscript>
+  <noscript><p class="noscript"><span data-copy="noScript">Activa JavaScript para explorar el catálogo y probar las solicitudes.</span></p></noscript>
 </body>
 </html>
