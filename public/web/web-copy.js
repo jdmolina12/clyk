@@ -14,7 +14,6 @@ const englishCopy = {
   heroIntro: 'Find car washes, detailing and repair shops near you. Compare services and choose when to bring in your car.',
   explore: 'Explore services',
   nearMe: 'Near me',
-  survey: 'Take the survey',
   heroAlt: 'Graphite crossover in a detailing studio lit in violet',
   careNearby: 'Car care starts nearby.',
   tenProvinces: 'Explore all 10 provinces',
