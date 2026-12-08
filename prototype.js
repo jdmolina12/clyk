@@ -14,7 +14,6 @@ $('booking-car').innerHTML=vehicleOptions();
 const cash=n=>'$'+Number(n).toFixed(2), day=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Panama',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 let user=null, login=true, category='all', query='', chosen=null, offer=false, toastTimer;
 let appDistances;
-let appMerchantDistances;
 let appLocationRequest = 0;
 let appLocationStatus = 'pending';
 const appLocateButtons = [...document.querySelectorAll('[data-app-locate]')];
@@ -51,7 +50,7 @@ function renderAppLocation() {
 function refreshAppCatalog() {
   renderAppLocation();
   if ($('results')) catalog();
-  else if (user && ['ofertas', 'empresas'].includes(routeName())) render();
+  else if (user && routeName() === 'ofertas') render();
 }
 
 async function useAppLocation() {
@@ -62,16 +61,13 @@ async function useAppLocation() {
   if (request !== appLocationRequest) return;
   appDistances = location.status === 'nearby'
     ? nearbyCatalogDistances(location, Object.entries(catalogAreaCenters)) : undefined;
-  appMerchantDistances = location.status === 'nearby'
-    ? nearbyCatalogDistances(location, localBusinesses.map(business => [business.id, business.coordinates])) : undefined;
-  appLocationStatus = appDistances?.size === 0 && appMerchantDistances?.size === 0 ? 'empty' : location.status;
+  appLocationStatus = appDistances?.size === 0 ? 'empty' : location.status;
   refreshAppCatalog();
 }
 
 function useAppProvince() {
   appLocationRequest += 1;
   appDistances = undefined;
-  appMerchantDistances = undefined;
   appLocationStatus = 'manual';
   refreshAppCatalog();
 }
@@ -87,12 +83,7 @@ function notify(message){$('toast').textContent=message;$('toast').classList.add
 $('signup-province').innerHTML=options();$('province').innerHTML=options();
 function authMode(){ $('name-field').hidden=login;$('province-field').hidden=login;$('name').required=!login;$('signup-province').required=!login;$('auth-title').textContent=login?'Iniciar sesión':'Crear cuenta';$('auth-submit').textContent=login?'Iniciar sesión':'Crear cuenta';$('auth-toggle').textContent=login?'Crear cuenta':'Iniciar sesión';$('auth-error').textContent=''}
 $('auth-toggle').onclick=()=>{login=!login;authMode()};
-$('guest').onclick=()=>{
-  user={email:'guest',name:'Invitado',province:read('guestProvince','Panamá Oeste'),guest:true};
-  write('session','guest');
-  if (location.hash !== '#empresas') location.hash='inicio';
-  enter();
-};
+$('guest').onclick=()=>{user={email:'guest',name:'Invitado',province:read('guestProvince','Panamá Oeste'),guest:true};write('session','guest');location.hash='inicio';enter()};
 $('auth-form').onsubmit=e=>{e.preventDefault();const email=$('email').value.trim().toLowerCase(), list=accounts();if(login){if(!Object.hasOwn(list,email)){$('auth-error').textContent='Cuenta no encontrada.';return}user=list[email]}else{if(Object.hasOwn(list,email)){$('auth-error').textContent='Esa cuenta ya existe. Inicia sesión.';return}const name=$('name').value.trim();if(!name){$('auth-error').textContent='Escribe un nombre.';return}user={email,name,province:$('signup-province').value};list[email]=user;write('accounts',list)}write('session',user.email);enter()};
 function enter(){ $('auth').hidden=!!user;$('shell').hidden=!user;if(!user){if($('booking').open)$('booking').close();return}$('province').innerHTML=options(user.province);renderAppLocation();route()}
 function updateUser(changes){Object.assign(user,changes);if(user.guest){write('guestProvince',user.province);return}const list=accounts();list[user.email]=user;write('accounts',list)}
@@ -106,32 +97,13 @@ for (const button of appManualButtons) button.addEventListener('click', () => {
   else $('guest').focus();
 });
 const empty=(title,copy,action='Explorar servicios',href='#inicio',symbol='ticket')=>'<div class="empty">'+icon(symbol)+'<h3>'+title+'</h3><a class="cta" href="'+href+'">'+action+'</a></div>';
-const routeName=()=>['inicio','ofertas','reservas','perfil','servicios','empresas'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
+const routeName=()=>['inicio','ofertas','reservas','perfil','servicios'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
 const card=(s,discount=false)=>'<article class="card service-card"><div class="section-head"><span class="service-icon">'+icon(s.id)+'</span><span class="tag">'+(discount?'AHORRA '+cash(s.discount)+' · Demo':'Demo')+'</span></div><h3>'+s.title+'</h3><p>'+esc(s.shop)+' · '+esc(s.town||s.province)+'</p><p>'+s.detail+'</p><small>Duración aprox. '+s.minutes+' min</small><div class="price">'+(discount?'<del>'+cash(s.price)+'</del>':'')+'<strong>Precio demo · '+cash(s.price-(discount?s.discount:0))+'</strong></div><button class="cta" data-book="'+s.key+'" data-discount="'+discount+'">'+(discount?'Usar oferta':'Solicitar servicio')+'</button></article>';
 function catalog(){$('catalog-title').textContent=appDistances?'Servicios cerca de ti':'Servicios en '+user.province;const q=query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const matches=visibleAppServices().filter(s=>(category==='all'||category===s.id)&&(s.title+' '+s.shop+' '+s.name+' '+s.town).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));$('results').innerHTML=matches.length?matches.map(s=>card(s)).join(''):'<div class="empty"><h3>No encontramos resultados</h3><button id="clear-search">Restablecer filtros</button></div>';$('result-count').textContent=matches.length+' servicios';}
 function home(r){return (r==='inicio'?'<section class="hero"><div><h1>Tu carro, en buenas manos.</h1><a class="cta" href="#servicios">Explorar servicios</a></div><img src="hero.webp" alt="Vehículo en lavado"></section><section><h2>¿Qué necesita tu carro?</h2><div class="categories">'+types.map(t=>'<button data-category="'+t.id+'"><i>'+icon(t.id)+'</i>'+t.name+'<span aria-hidden="true">→</span></button>').join('')+'</div></section>':'<h1>Explorar servicios</h1>')+'<section id="catalog"><div class="section-head"><h2 id="catalog-title"></h2><small id="result-count"></small></div><div class="searchbar">'+icon('search')+'<input id="search" type="search" placeholder="Busca un servicio o negocio" aria-label="Buscar" value="'+esc(query)+'"></div><div class="filter-row">'+[{id:'all',name:'Todos'},...types].map(t=>'<button data-filter="'+t.id+'" aria-pressed="'+(category===t.id)+'">'+t.name+'</button>').join('')+'</div><div class="service-grid" id="results"></div></section>'}
 function history(){const rows=mine('requests',[]);return '<h1>Mis solicitudes</h1><div class="section-head"><h2>Historial</h2><small>'+rows.length+' solicitudes</small></div>'+(rows.length?rows.map(r=>'<article class="card history-card"><div class="section-head"><h3>'+esc(r.title)+'</h3><span class="tag">'+esc(r.status)+'</span></div><p>'+esc(r.shop)+' · '+esc(r.province)+'</p><p>'+esc(r.date)+' · '+esc(r.time)+' · '+esc(r.car)+'</p><strong>'+cash(r.price)+'</strong>'+(r.status==='Pendiente de prueba'?'<div><button data-cancel="'+esc(r.id)+'">Cancelar solicitud</button></div>':'')+'</article>').join(''):empty('Aún no tienes solicitudes',''))+''}
 function profile(){const v=mine('vehicle',{type:'Sedán',model:''}),rem=mine('reminder',{days:14,last:''});return '<h1>Mi perfil</h1><div class="profile-grid"><article class="card profile-card"><span class="avatar">'+esc(user.name[0].toUpperCase())+'</span><h2>Mi cuenta</h2><form id="profile-form"><label>Nombre<input name="name" required maxlength="80" value="'+esc(user.name)+'"></label><label>Correo<input readonly value="'+esc(user.guest?'Invitado':user.email)+'"></label><label>Provincia<select name="province">'+options(user.province)+'</select></label><button class="cta">Guardar cambios</button></form></article><article class="card profile-card"><h2>Mi vehículo</h2><form id="vehicle-form"><label>Tipo<select name="type">'+vehicleOptions(v.type)+'</select></label><label>Marca<input name="brand" maxlength="50" value="'+esc(v.brand||"")+'" placeholder="Toyota"></label><label>Modelo<input name="model" maxlength="80" value="'+esc(v.model)+'" placeholder="Corolla"></label><label>Año<input name="year" type="number" min="1950" max="'+(new Date().getFullYear()+1)+'" value="'+esc(v.year||"")+'" placeholder="2024"></label><label>Color<input name="color" maxlength="30" value="'+esc(v.color||"")+'" placeholder="Blanco"></label><button class="cta">Guardar vehículo</button></form></article><article class="card profile-card"><h2>Recordatorio de lavado</h2><form id="reminder-form"><label>Frecuencia en días<input name="days" type="number" min="1" max="365" required value="'+esc(rem.days)+'"></label><label>Último lavado<input type="date" name="last" max="'+day(new Date())+'" value="'+esc(rem.last)+'"></label><button class="cta">Guardar recordatorio</button></form><p class="muted">'+(rem.last?'Próximo lavado: '+day(new Date(new Date(rem.last+'T12:00:00-05:00').getTime()+rem.days*86400000)):'Sin fecha registrada')+'</p></article><article class="card profile-card"><h2>Ayuda y sesión</h2>'+(user.guest?'<button class="cta" id="guest-register">Crear cuenta</button><button id="logout">Iniciar sesión</button>':'<button id="logout">Cerrar sesión</button>')+'</article></div>'}
-function render() {
-  if (!user) return;
-  const route = routeName();
-  const page = $('page');
-  if (route === 'empresas') {
-    renderAppCompanies(page, user.province, appMerchantDistances);
-  } else {
-    page.innerHTML = route === 'inicio' || route === 'servicios' ? home(route)
-      : route === 'ofertas' ? '<h1>Ofertas para tu carro</h1><p class="muted">'+(appDistances?'Ofertas cerca de ti.':'Ofertas en '+esc(user.province)+'.')+'</p><div class="offer-grid">'+visibleAppServices().filter(service=>service.discount).map(service=>card(service,true)).join('')+'</div>'
-      : route === 'reservas' ? history() : profile();
-    if ($('results')) catalog();
-  }
-  for (const link of document.querySelectorAll('nav a')) {
-    if (link.hash === '#' + route || (route === 'servicios' && link.hash === '#inicio')) {
-      link.setAttribute('aria-current', 'page');
-    } else {
-      link.removeAttribute('aria-current');
-    }
-  }
-}
+function render(){if(!user)return;const r=routeName();$('page').innerHTML=r==='inicio'||r==='servicios'?home(r):r==='ofertas'?'<h1>Ofertas para tu carro</h1><p class="muted">'+(appDistances?'Ofertas cerca de ti.':'Ofertas en '+esc(user.province)+'.')+'</p><div class="offer-grid">'+visibleAppServices().filter(s=>s.discount).map(s=>card(s,true)).join('')+'</div>':r==='reservas'?history():profile();if($('results'))catalog();document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+r||(r==='servicios'&&a.hash==='#inicio'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
 function route(){if(!user)return;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 $('page').addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;catalog()}});

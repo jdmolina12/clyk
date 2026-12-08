@@ -190,6 +190,15 @@ function renderDriveTime() {
   content.replaceChildren(control, ...(canEstimate ? [hint] : []));
 }
 
+function mapDirections(business, navigate) {
+  const url = new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('destination', business.coordinates.join(','));
+  url.searchParams.set('travelmode', 'driving');
+  if (navigate) url.searchParams.set('dir_action', 'navigate');
+  return url.href;
+}
+
 function merchantIcon(src, className) {
   const icon = make('img', className);
   icon.src = src;
@@ -233,32 +242,30 @@ function renderMapDetails() {
     syncMapSelection();
     if (lastMapTrigger?.isConnected) lastMapTrigger.focus({preventScroll: true});
   });
-  info.append(heading, make('p', '', merchantLocation(business, say)));
-  top.append(merchantAvatar(business, 'map-business-logo'), info, close);
-  const facts = merchantFacts(business, say);
-  facts.classList.add('map-facts');
+  info.append(heading, make('p', '', business.area + ' · ' + say(...business.address)));
+  top.append(merchantIcon(business.logo, 'map-business-logo'), info, close);
+  const offerings = business.services.map(service => say(...service.title)).join(' · ');
+  const facts = make('div', 'map-facts');
   const hours = make('div', 'map-hours');
   const driveToggle = make('button', 'map-drive-toggle', say('Tiempo en auto', 'Drive time'));
   driveToggle.id = 'map-drive-toggle';
   driveToggle.type = 'button';
   driveToggle.setAttribute('aria-controls', 'map-drive-time');
   driveToggle.setAttribute('aria-expanded', String(expandedDriveTime));
-  hours.append(facts.firstElementChild, driveToggle);
-  facts.prepend(hours);
+  hours.append(make('p', '', say(...business.hours)), driveToggle);
+  facts.append(hours, make('p', '', offerings));
 
   const actions = make('div', 'map-detail-actions');
-  const contacts = merchantActionLinks(business, say);
-  for (const link of contacts) link.classList.add('button',
-    link.classList.contains('merchant-action-primary') ? 'button-lime' : 'button-outline');
-  actions.append(...contacts);
-  if (business.bookingEnabled) {
-    actions.append(merchantAnchor(say('Iniciar ruta', 'Start navigation'), merchantDirections(business, true), 'button button-outline'));
+  const directions = businessLink(say('Cómo llegar', 'Directions'), mapDirections(business, false), 'button button-lime');
+  const navigate = businessLink(say('Iniciar ruta', 'Start navigation'), mapDirections(business, true), 'button button-outline');
+  for (const link of [directions, navigate]) {
+    link.target = '_blank';
+    link.rel = 'noopener';
   }
   const target = new URL(location.pathname, location.origin);
   target.searchParams.set('provincia', business.province);
   target.hash = business.id;
-  const label = business.bookingEnabled ? say('Ver ficha y reservar', 'View listing and book') : say('Ver ficha', 'View listing');
-  const services = businessLink(label, target.href, 'button map-service-link');
+  const services = businessLink(say('Ver ficha y reservar', 'View listing and book'), target.href, 'button map-service-link');
   services.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -268,14 +275,12 @@ function renderMapDetails() {
     useProvince();
     const listing = byId(business.id);
     if (listing) {
-      const profile = listing.querySelector('.business-disclosure');
-      if (profile) profile.open = true;
       listing.tabIndex = -1;
       listing.focus({preventScroll: true});
       listing.scrollIntoView({block: 'start'});
     }
   });
-  actions.append(services);
+  actions.append(directions, navigate, services);
   const driveTime = make('div', 'map-drive-time');
   driveTime.id = 'map-drive-time';
   driveTime.hidden = !expandedDriveTime;
@@ -329,10 +334,11 @@ function renderMapDirectory() {
     button.dataset.mapBusiness = business.id;
     button.setAttribute('aria-controls', 'map-details');
     button.setAttribute('aria-expanded', String(business.id === currentBusiness?.id));
-    const copy = merchantIdentity(business, say);
+    const copy = make('span', 'map-directory-copy');
+    copy.append(make('strong', '', business.name), make('small', '', business.area));
     const arrow = make('span', 'map-directory-arrow', '↗');
     arrow.setAttribute('aria-hidden', 'true');
-    button.append(copy, arrow);
+    button.append(merchantIcon(mapIcons.default, 'map-directory-pin'), copy, arrow);
     button.addEventListener('click', event => openMapBusiness(business, button, event.detail === 0, true));
     return button;
   }));
@@ -348,23 +354,8 @@ function installMapPins() {
     const name = make('span', 'map-marker-name', business.name);
     name.setAttribute('aria-hidden', 'true');
     pin.append(image, name);
-    let touchStart;
-    pin.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'touch' && event.isPrimary) {
-        touchStart = {id: event.pointerId, x: event.clientX, y: event.clientY};
-      }
-    });
-    pin.addEventListener('pointercancel', () => { touchStart = undefined; });
-    pin.addEventListener('pointerup', event => {
-      if (touchStart?.id === event.pointerId &&
-          Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y) < 10) {
-        openMapBusiness(business, pin);
-      }
-      touchStart = undefined;
-    });
     pin.addEventListener('click', event => {
       event.stopPropagation();
-      if (event.pointerType === 'touch' && currentBusiness === business) return;
       openMapBusiness(business, pin, event.detail === 0);
     });
     new mapLibrary.Marker({element: pin, anchor: 'bottom', offset: [0, 5]})
@@ -440,8 +431,7 @@ async function openClykMap() {
     updateVisibleMapLabels();
     renderMapLocation();
     if (currentBusiness) centerOnBusiness(currentBusiness);
-    else if (visitorLocation?.status === 'nearby') centerOnVisitor();
-    else showNearbyBusinesses();
+    else centerOnVisitor();
   } catch {
     clykMap?.remove();
     clykMap = undefined;

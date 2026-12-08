@@ -168,15 +168,6 @@ function businessRates(items) {
 function businessCard(business, services) {
   const card = make('article', 'business-card');
   card.id = business.id;
-  if (business.catalogRecord && !business.bookingEnabled) {
-    const details = make('details', 'business-disclosure');
-    const summary = make('summary');
-    summary.append(merchantIdentity(business, say));
-    details.open = location.hash === '#' + business.id;
-    details.append(summary, merchantProfile(business, say));
-    card.append(details);
-    return card;
-  }
   const head = make('div', 'business-head');
   const identity = make('div', 'business-identity');
   const logo = make('img', 'business-logo');
@@ -231,7 +222,7 @@ function businessCard(business, services) {
       order.dataset.offer = service.id;
       actions.append(order);
     }
-    if (service.source) actions.append(businessLink(sourceLabel, service.source, 'business-source'));
+    actions.append(businessLink(sourceLabel, service.source, 'business-source'));
     group.append(actions);
     tariff.append(group);
   }
