@@ -227,7 +227,20 @@ dialog h2{font-size:clamp(2.05rem,6vw,3.1rem);margin-bottom:14px}
 #booking-summary{padding:13px;background:#f1eaf8;border-radius:9px;margin-bottom:18px;font-size:.92rem}
 .checkout-step{display:grid;gap:12px}
 .form-error{color:#a01735;font-size:.84rem;font-weight:650;margin-bottom:12px}
-.checkout-total{padding:10px 12px;background:#f1eaf8;border-radius:9px;font-weight:750}
+.checkout-total{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;
+  padding:13px 16px;border-radius:13px;color:#fff;background:linear-gradient(120deg,#551092,#7419c5);
+  border:1px solid #7419c5;box-shadow:0 6px 16px #6414a325;font-size:.9rem;font-weight:720}
+.checkout-total strong{flex:none;color:#fff;font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.12;
+  font-family:Clyk Gothic,system-ui,sans-serif;font-weight:600;letter-spacing:-.035em;white-space:nowrap}
+.checkout-total[data-unpriced]{background:#f3eafa;border-color:#e4d3f1;color:#512071;box-shadow:none}
+.vehicle-class-hint{font-size:.81rem;color:#55465e;min-height:1.25em}
+.vehicle-class-hint[data-classified]{background:#f4eafd;color:#571291;border-radius:8px;padding:8px 10px;font-weight:650}
+.vehicle-class-field{border:0;padding:0;margin:0;min-width:0}
+.vehicle-class-field legend{font-size:.83rem;font-weight:750;margin-bottom:7px}
+.vehicle-class-options{display:flex;flex-wrap:wrap;gap:6px}
+.vehicle-class-option{display:flex;align-items:center;gap:6px;border:1px solid #d8c7e5;padding:5px 9px;border-radius:20px;cursor:pointer;font-size:.77rem}
+.vehicle-class-option:has(input:checked){background:#f0e1fb;border-color:#8d41cf;color:#52138a}
+.vehicle-class-option input{width:auto;min-height:0;padding:0;margin:0;accent-color:#8116e0}
 .text-action{justify-self:start;border:0;background:none;color:#55118e;text-decoration:underline;padding:4px 0;font-size:.85rem}
 .checkout-step button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .account-tools{display:grid;gap:10px;margin-bottom:12px}

@@ -11,16 +11,11 @@ const profileForm = byId('profile-form');
 const garageForm = byId('garage-form');
 const orderForm = byId('booking-form');
 const carSelect = byId('vehicle');
-const carUse = byId('car-use');
-const carClass = byId('car-class');
-const transportSelect = byId('car-transport');
 const dateSelect = byId('date');
 const timeSelect = byId('time');
 const payButton = byId('pay-booking');
 
 let selectedOffer;
-let automaticClass = '';
-let manuallyChosenClass = false;
 let processingPayment = false;
 
 function readDemo(key, fallback) {
@@ -98,44 +93,9 @@ function optionMenu(select, placeholder, entries, selected = select.value) {
   select.value = entries.some(([value]) => selected === value) ? selected : '';
 }
 
-function renderClassMenu() {
-  optionMenu(carClass, say('Selecciona una clase', 'Select a class'), Object.entries(checkoutClasses).map(([value, title]) => [value, say(...title)]));
-  optionMenu(transportSelect, say('Selecciona el tipo', 'Select a type'), Object.entries(transportTypes).map(([value, item]) => [value, say(...item.label)]));
-}
-
-function fillClass() {
-  const isTransport = carUse.value === 'transport';
-  byId('transport-field').hidden = !isTransport;
-  transportSelect.required = isTransport;
-  const type = isTransport ? transportSelect.value : '';
-  const previous = automaticClass;
-  automaticClass = matchVehicleClass(byId('car-make').value, byId('car-model').value, type);
-  const fixed = Boolean(transportTypes[type]?.vehicleClass);
-  if (fixed || !manuallyChosenClass || !carClass.value) carClass.value = automaticClass;
-  if (previous !== automaticClass && !fixed) manuallyChosenClass = false;
-  carClass.disabled = fixed;
-  const hint = byId('class-hint');
-  if (!byId('car-make').value.trim() || !byId('car-model').value.trim()) {
-    hint.textContent = say('La marca y el modelo ayudan a determinar la tarifa.', 'Make and model help determine your price.');
-  } else if (automaticClass) {
-    hint.textContent = say('Clase sugerida por el catálogo de prueba: ', 'Class suggested by the demo catalog: ') + classLabel(automaticClass) + '.';
-  } else {
-    hint.textContent = say('Este modelo requiere elegir su clase.', 'Choose the service class for this model.');
-  }
-}
-
-for (const field of [byId('car-make'), byId('car-model')]) {
-  field.addEventListener('input', () => { manuallyChosenClass = false; fillClass(); });
-}
-carUse.addEventListener('change', () => { manuallyChosenClass = false; fillClass(); });
-transportSelect.addEventListener('change', () => { manuallyChosenClass = false; fillClass(); });
-carClass.addEventListener('change', () => { manuallyChosenClass = true; });
-
 function openGarage() {
   garageForm.reset();
-  manuallyChosenClass = false;
-  automaticClass = '';
-  fillClass();
+  vehiclePicker.reset();
   showStep(garageForm, say('Registra tu vehículo.', 'Register your vehicle.'));
 }
 
@@ -239,14 +199,15 @@ profileForm.addEventListener('submit', async event => {
 garageForm.addEventListener('submit', async event => {
   event.preventDefault();
   const values = {
-    make: byId('car-make').value.trim(),
-    model: byId('car-model').value.trim(),
+    ...vehiclePicker.values(),
     color: byId('car-color').value.trim(),
     plate: byId('car-plate').value.trim().toUpperCase().replace(/\s+/g, ''),
-    vehicleClass: carClass.value,
-    use: carUse.value,
-    transport: carUse.value === 'transport' ? transportSelect.value : '',
   };
+  if (!values.vehicleClass) {
+    formError(say('Elige el modelo o confirma la clase del vehículo antes de guardarlo.', 'Choose a model or confirm the vehicle class before saving.'));
+    vehiclePicker.focusChoice();
+    return;
+  }
   if (![values.make, values.model, values.color, values.plate].every(Boolean)) {
     formError(say('Completa los datos del vehículo.', 'Complete the vehicle details.'));
     return;
@@ -304,10 +265,14 @@ function refreshQuote() {
   const entries = times.map(time => [time, formatPanamaTime(time)]);
   optionMenu(timeSelect, say('Selecciona la hora', 'Select a time'), entries, previous || times[0]);
   const totalView = byId('booking-total');
-  totalView.textContent = total === null
+  const amount = byId('booking-total-amount');
+  totalView.toggleAttribute('data-unpriced', total === null);
+  amount.hidden = total === null;
+  amount.textContent = total === null ? '' : funds(total);
+  const label = total === null
     ? say('Esta clase de vehículo aún no tiene una tarifa disponible.', 'There is no rate available for this vehicle class yet.')
-    : say('Total en Clyk · ', 'Clyk total · ') + funds(total);
-  if (total !== null && !times.length) totalView.textContent += say(' · Selecciona otro día.', ' · Choose another day.');
+    : say('Total a pagar', 'Total to pay') + (times.length ? '' : say(' · Selecciona otro día.', ' · Choose another day.'));
+  byId('booking-total-label').textContent = label;
   payButton.disabled = processingPayment || total === null || !timeSelect.value;
 }
 for (const field of [carSelect, dateSelect, timeSelect]) {
@@ -470,6 +435,6 @@ window.addEventListener('storage', event => {
     else refreshQuote();
   }
 });
-document.addEventListener('clyk:language', () => { renderClassMenu(); renderBookings(); });
-renderClassMenu();
+const vehiclePicker = createVehiclePicker(optionMenu, classLabel);
+document.addEventListener('clyk:language', () => { vehiclePicker.render(); renderBookings(); });
 renderBookings();

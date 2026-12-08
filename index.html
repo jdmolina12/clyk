@@ -14,6 +14,7 @@
   <script defer src="web-businesses.js"></script>
   <script defer src="web-vehicles.js"></script>
   <script defer src="web.js"></script>
+  <script defer src="web-vehicle-picker.js"></script>
   <script defer src="web-checkout.js"></script>
 </head>
 <body>
@@ -168,7 +169,7 @@
     <form id="garage-form" class="checkout-step" hidden>
       <div class="booking-fields">
         <label><span data-copy="carMake">Marca</span><input id="car-make" placeholder="Mazda" maxlength="45" required></label>
-        <label><span data-copy="carModel">Modelo</span><input id="car-model" placeholder="CX-30" maxlength="65" required></label>
+        <label><span data-copy="carModel">Modelo</span><input id="car-model" placeholder="CX-30" maxlength="65" aria-describedby="class-hint" autocomplete="off" required></label>
         <label><span data-copy="carColor">Color</span><input id="car-color" maxlength="35" required></label>
         <label><span data-copy="carPlate">Placa</span><input id="car-plate" maxlength="15" required></label>
       </div>
@@ -179,8 +180,14 @@
         </select></label>
         <label id="transport-field" hidden><span data-copy="transportType">Tipo de transporte</span><select id="car-transport"></select></label>
       </div>
-      <label><span data-copy="carClass">Clase para el servicio</span><select id="car-class" required></select></label>
-      <p id="class-hint" class="dialog-note" role="status"></p>
+      <label id="model-match-field" hidden><span data-copy="carModelMatches">Modelos sugeridos</span><select id="car-model-match"></select></label>
+      <input id="car-class" type="hidden">
+      <p id="class-hint" class="vehicle-class-hint" role="status"></p>
+      <button type="button" class="text-action" id="vehicle-ai" hidden data-copy="vehicleLocalAI">Identificar con IA del navegador</button>
+      <fieldset class="vehicle-class-field" id="vehicle-class-field" hidden>
+        <legend data-copy="carClass">Confirma la clase para el servicio</legend>
+        <div id="vehicle-class-options" class="vehicle-class-options"></div>
+      </fieldset>
       <button type="submit" class="button button-lime" data-copy="saveCar">Guardar vehículo</button>
     </form>
 
@@ -191,7 +198,9 @@
         <label><span data-copy="date">Fecha</span><input id="date" type="date" required></label>
         <label><span data-copy="time">Horario</span><select id="time" required></select></label>
       </div>
-      <p id="booking-total" class="checkout-total" role="status"></p>
+      <div id="booking-total" class="checkout-total" role="status">
+        <span id="booking-total-label"></span><strong id="booking-total-amount" hidden></strong>
+      </div>
       <p class="dialog-note" data-copy="checkoutNote">El pago y la disponibilidad son de prueba. No ingreses datos de tarjeta.</p>
       <button id="pay-booking" class="button button-lime" type="submit" data-copy="saveRequest">Simular pago y reservar</button>
     </form>
