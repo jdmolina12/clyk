@@ -85,10 +85,14 @@ async function requestLocation({scroll = false} = {}) {
   requestingLocation = true;
   locationMessage = 'pending';
   renderLocation();
-  const location = await readCatalogLocation();
+  const location = await readCatalogLocation({precise: true});
   if (request !== locationRequest) return;
 
-  nearbyDistances = location.status === 'nearby' ? nearbyCatalogDistances(location, [
+  const searchOrigin = {
+    latitude: Math.round(location.latitude * 100) / 100,
+    longitude: Math.round(location.longitude * 100) / 100,
+  };
+  nearbyDistances = location.status === 'nearby' ? nearbyCatalogDistances(searchOrigin, [
     ...Object.entries(catalogAreaCenters),
     ...localBusinesses.map(business => [business.id, business.coordinates]),
   ]) : undefined;
@@ -507,7 +511,7 @@ const steps = [...road.children];
 const hero = document.querySelector('.hero');
 const progressBar = document.querySelector('.page-progress');
 const darkSections = [hero, document.querySelector('.journey'), document.querySelector('.footer')];
-const progressSampleY = 4;
+const progressSampleY = 1;
 const navLinks = [...document.querySelectorAll('.mast-inner nav a')];
 const sections = navLinks.map(link => document.querySelector(link.hash));
 const clamp = n => Math.max(0, Math.min(1, n));
@@ -557,7 +561,7 @@ if (!provinces.includes(requestedProvince)) {
   navigator.permissions?.query({name: 'geolocation'}).then(async permission => {
     if (permission.state !== 'granted') return;
     const previousRequest = locationRequest;
-    const location = await readCatalogLocation();
+    const location = await readCatalogLocation({precise: true});
     if (previousRequest === locationRequest && !requestingLocation) publishVisitorLocation(location);
   }).catch(() => {});
 }
