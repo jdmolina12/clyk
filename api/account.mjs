@@ -29,6 +29,7 @@ async function profile(idToken,fields,edit=false,photo=null){
   row=[u.localId,u.localId,fields.first,fields.last,u.email,fields.phone,fields.province,'user','active','',String(!!u.emailVerified),now,now,now];
   await appendRows('Users','A1:N1000',[row]);
  }else{row=rows[ix]; if(row[8]!=='active')throw new Error('inactive'); if(edit){if(!fields)throw new Error('fields'); await updateRows('Users','C'+(ix+1)+':G'+(ix+1),[[fields.first,fields.last,row[4],fields.phone,fields.province]]); await updateRows('Users','M'+(ix+1),[[new Date().toISOString()]]); row=[...row]; row[2]=fields.first;row[3]=fields.last;row[5]=fields.phone;row[6]=fields.province;}}
+ if(ix>=0&&String(row[10]).toLowerCase()!==String(!!u.emailVerified)){await updateRows('Users','K'+(ix+1),[[String(!!u.emailVerified)]]);}
  if(photo){if(ix<0)throw new Error('profile missing');const id=await uploadProfilePhoto(u.localId,photo);await updateRows('Users','J'+(ix+1),[[id]]);row=[...row];row[9]=id;}
  return {has_photo:!!row[9],first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
 }
@@ -55,6 +56,23 @@ export default async function handler(req,res){
  if(!req.headers['content-type']?.startsWith('application/json')||!req.body||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
  if(b.action!=='photo'&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(b.action==='reset_password'){
+ const email=clean(b.email,254).toLowerCase();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Introduce un correo válido.'});
+ try{await firebase('sendOobCode',{requestType:'PASSWORD_RESET',email});}catch(e){
+ if(!['EMAIL_NOT_FOUND','USER_NOT_FOUND','USER_DISABLED'].includes(e.upstream))throw e;
+ }
+ return res.status(200).json({ok:true});
+ }
+ if(b.action==='verify_email'){
+ const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));
+ if(!raw)return res.status(401).json({error:'Inicia sesión.'});
+ const idToken=decodeURIComponent(raw.slice('__Host-clyk='.length));
+ const p=await profile(idToken);
+ if(p.email_verified)return res.status(200).json({ok:true,alreadyVerified:true});
+ await firebase('sendOobCode',{requestType:'VERIFY_EMAIL',idToken});
+ return res.status(200).json({ok:true});
+ }
  if(b.action==='photo'){
  const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));if(!raw)return res.status(401).json({error:'Inicia sesión.'});
  if(typeof b.image!=='string'||b.image.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.image))return res.status(400).json({error:'Imagen inválida.'});
@@ -81,9 +99,12 @@ export default async function handler(req,res){
  // Preserve identity on ambiguous Sheets failure; manual reconciliation may be required.
  throw e;
  }
+ let verificationSent=false;
+ if(b.action==='register'&&!p.email_verified){try{await firebase('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:auth.idToken});verificationSent=true;}catch{}}
  cookie(res,auth.idToken);
- return res.status(200).json({profile:p});
+ return res.status(200).json({profile:p,verificationSent});
  }catch(e){
+ if(e.upstream==='TOO_MANY_ATTEMPTS_TRY_LATER'||e.status===429)return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});
  const bad=['EMAIL_EXISTS','INVALID_LOGIN_CREDENTIALS','EMAIL_NOT_FOUND','INVALID_PASSWORD','USER_DISABLED','INVALID_ID_TOKEN','TOKEN_EXPIRED'];
  if(bad.includes(e.upstream))return res.status(req.method==='GET'?401:400).json({error:'No se pudo acceder. Verifica los datos o intenta iniciar sesión.'});
  return res.status(503).json({error:'No pudimos completar la operación. Si estabas creando una cuenta, intenta iniciar sesión antes de repetir el registro.'});
