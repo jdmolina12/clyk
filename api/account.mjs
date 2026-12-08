@@ -13,6 +13,15 @@ async function json(url, options={}) {
 async function firebase(action,data){
  return json('https://identitytoolkit.googleapis.com/v1/accounts:'+action+'?key='+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 }
+async function verifiedIdentity(idToken){
+ const u=(await firebase('lookup',{idToken})).users?.[0];
+ if(!u?.localId||!u.email||u.disabled)throw Object.assign(new Error('identity'),{status:401});
+ const claims=JSON.parse(Buffer.from(idToken.split('.')[1],'base64url').toString());
+ if(claims.sub!==u.localId||!Number.isFinite(claims.auth_time))throw Object.assign(new Error('identity'),{status:401});
+ const validSince=Number(u.validSince||0);
+ if(Number.isFinite(validSince)&&claims.auth_time<validSince)throw Object.assign(new Error('revoked'),{status:401});
+ return u;
+}
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const refreshName='__Host-clyk-refresh';
 function readCookie(req,name){
@@ -59,8 +68,7 @@ async function sessionToken(req,res){
  }catch(e){if(e.status===400||e.status===401||e.status===403){clearSession(res);return '';}throw e;}
 }
 async function profile(idToken,fields,edit=false,photo=null){
- const u=(await firebase('lookup',{idToken})).users?.[0];
- if(!u?.localId||!u.email||u.disabled)throw Object.assign(new Error('identity'),{status:401});
+ const u=await verifiedIdentity(idToken);
  const rows=await readRows('Users','A1:N1000');
  if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');
  if(rows.slice(1).filter(r=>r[1]===u.localId).length>1)throw new Error('duplicate profile');
@@ -88,7 +96,7 @@ export default async function handler(req,res){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
  if(req.query?.photo==='1'){
- const u=(await firebase('lookup',{idToken:t})).users?.[0];if(!u?.localId||u.disabled)return res.status(401).end();
+ const u=await verifiedIdentity(t);
  const rows=await readRows('Users','A1:N1000');if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');
  const matches=rows.slice(1).filter(r=>r[1]===u.localId);
  if(matches.length!==1||matches[0][8]!=='active'||!matches[0][9])return res.status(404).end();
