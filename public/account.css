@@ -4,3 +4,5 @@
 .account-link{background:transparent;color:#d6fa60;text-decoration:underline;text-underline-offset:4px;padding:8px;border:0}.verification-box{border:1px solid #38363f;border-radius:14px;padding:12px;margin:16px 0}.verification-box p{margin:0 0 6px}.verification-box .verified{color:#d6fa60}.verification-box button{margin:6px 0}
 
 .garage{border-top:1px solid #38363f;margin-top:24px;padding-top:20px}.garage-card{border:1px solid #38363f;border-radius:16px;padding:14px;margin:12px 0}.garage-card h3,.garage-card p{margin:0 0 8px}.garage-actions{display:flex;flex-wrap:wrap;gap:8px}.garage-actions button{width:auto;font-size:13px;padding:8px 12px;margin:0}.garage #vehicle-status{color:#f0d7a9}
+
+#business-form textarea{width:100%;box-sizing:border-box;background:#121116;color:#fff;border:1px solid #625f6a;border-radius:12px;padding:12px;font:inherit;resize:vertical}#business-status{color:#f0d7a9}.business-state{font-size:13px;color:#d6fa60}
