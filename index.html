@@ -17,6 +17,7 @@
   <script defer src="web.js"></script>
   <script defer src="web-vehicle-picker.js"></script>
   <script defer src="web-checkout.js"></script>
+  <script defer src="web-map.js"></script>
 </head>
 <body>
   <a class="skip" href="#main"><span data-copy="skip">Saltar al contenido</span></a>
@@ -109,26 +110,34 @@
       </div>
     </section>
 
-    <section class="brand-story wrap" aria-labelledby="brand-title">
+    <section id="mapa" class="brand-story wrap" aria-labelledby="brand-title">
       <div class="brand-grid reveal">
-        <figure class="gallery" aria-label="Galería de Clyk" data-copy-aria-label="gallery">
-          <div class="gallery-track" id="gallery-track" tabindex="0" aria-label="Imágenes de Clyk" data-copy-aria-label="galleryImages">
-            <img loading="lazy" src="web-assets/local.webp" alt="Letrero de Clyk en un autolavado rodeado de vegetación tropical" data-copy-alt="galleryLocal" width="1120" height="746">
-            <img class="gallery-wide" loading="lazy" decoding="async" src="web-assets/gallery-roadside.webp" alt="Valla de Clyk en una carretera tropical de Chame" data-copy-alt="galleryRoadside" width="1500" height="844">
-            <img loading="lazy" decoding="async" src="web-assets/gallery-wash-kit.webp" alt="Letrero, tarjeta y colgante de Clyk junto a las llaves en un autolavado" data-copy-alt="galleryWashKit" width="1500" height="938">
-            <img loading="lazy" decoding="async" src="web-assets/gallery-floor-mats.webp" alt="Tapetes protectores con la marca Clyk en el interior de un carro" data-copy-alt="galleryFloorMats" width="1500" height="938">
-            <img class="gallery-wide" loading="lazy" decoding="async" src="web-assets/gallery-campaign.webp" alt="Dos piezas publicitarias de Clyk en lima, violeta y blanco" data-copy-alt="galleryCampaign" width="1500" height="844">
-            <img loading="lazy" src="web-assets/stickers.webp" alt="Calcomanías de Clyk con sus versiones en negro, violeta y lima" data-copy-alt="galleryStickers" width="1120" height="746">
-            <img loading="lazy" src="web-assets/app.webp" alt="Dos pantallas con el diseño móvil de Clyk" data-copy-alt="galleryApp" width="1120" height="746">
+        <div id="map-panel" class="map-panel">
+          <div id="clyk-map" class="map-canvas" role="region" aria-label="Mapa interactivo de comercios Clyk" data-copy-aria-label="mapRegion"></div>
+          <div class="map-topline">
+            <span class="map-legend"><img src="web-assets/map-pin-lime.svg" alt="" width="28" height="28"><span data-copy="mapLegend">Comercios en Clyk</span></span>
+            <div id="map-controls" class="map-controls" role="group" aria-label="Controles del mapa" data-copy-aria-label="mapControls" hidden>
+              <button type="button" id="map-reset" aria-label="Recentrar mapa" data-copy-aria-label="mapReset">◎</button>
+              <button type="button" id="map-zoom-in" aria-label="Acercar mapa" data-copy-aria-label="mapZoomIn">+</button>
+              <button type="button" id="map-zoom-out" aria-label="Alejar mapa" data-copy-aria-label="mapZoomOut">−</button>
+            </div>
           </div>
-          <figcaption class="gallery-controls">
-            <button type="button" id="gallery-rotation" aria-label="Pausar galería" aria-controls="gallery-track" hidden><span class="gallery-rotation-icon" aria-hidden="true"></span></button>
-            <button type="button" data-gallery-step="-1" aria-label="Imagen anterior" data-copy-aria-label="previous" aria-controls="gallery-track">←</button>
-            <span id="gallery-status" aria-live="off">1 / 7</span>
-            <button type="button" data-gallery-step="1" aria-label="Siguiente imagen" data-copy-aria-label="next" aria-controls="gallery-track">→</button>
-          </figcaption>
-        </figure>
-        <div class="brand-copy"><p class="overline"><span data-copy="localLead">Clyk en Panamá</span></p><h2 id="brand-title" class="headline-react"><span data-copy="localFirst">El cuidado de tu carro</span> <em><span data-copy="localAccent">empieza cerca.</span></em></h2><p><span data-copy="localIntro">Clyk reúne opciones de servicio y te permite descubrir comercios automotrices de tu zona desde un solo lugar.</span></p><img src="web-assets/clyk-03.svg" width="66" height="66" alt=""></div>
+          <div id="map-load" class="map-load">
+            <p id="map-message" role="status" data-copy="mapLoading">Cargando mapa…</p>
+            <button type="button" id="map-retry" class="button button-lime" data-copy="mapRetry" hidden>Volver a intentar</button>
+          </div>
+          <article id="map-details" class="map-details" aria-labelledby="map-business-title" hidden></article>
+        </div>
+        <div class="brand-copy">
+          <p class="overline"><img src="web-assets/clyk-02.svg" width="19" height="19" alt=""><span data-copy="localLead">Clyk en Panamá</span></p>
+          <h2 id="brand-title" class="headline-react"><span data-copy="localFirst">El cuidado de tu</span><br><span data-copy="localSecond">carro empieza</span><br><em data-copy="localAccent">cerca de ti</em></h2>
+          <form id="map-search-form" class="map-search" role="search">
+            <label for="map-search" data-copy="mapSearchLabel">Buscar en comercios Clyk</label>
+            <div class="map-search-field"><span aria-hidden="true"></span><input id="map-search" type="search" placeholder="Ej. Car Wash Pacific" data-copy-placeholder="mapSearchPlaceholder" maxlength="90"></div>
+          </form>
+          <div id="map-businesses" class="map-businesses"></div>
+          <p class="map-hint" data-copy="mapHint">Toca un pin para ver los servicios y cómo llegar.</p>
+        </div>
       </div>
     </section>
 

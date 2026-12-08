@@ -1,0 +1,292 @@
+'use strict';
+
+const mapCanvas = byId('clyk-map');
+const mapPanel = byId('map-panel');
+const mapText = byId('map-message');
+const mapRetry = byId('map-retry');
+const mapDetails = byId('map-details');
+const mapSearch = byId('map-search');
+const mapDirectory = byId('map-businesses');
+const businessesOnMap = localBusinesses.filter(business => business.coordinates?.length === 2
+  && business.coordinates.every(Number.isFinite));
+const pinsOnMap = new Map();
+const mapIcons = {default: 'web-assets/map-pin-lime.svg', selected: 'web-assets/map-pin-violet.svg'};
+const mapStart = {center: businessesOnMap[0]?.coordinates.slice().reverse() ?? [-80.38, 8.55], zoom: businessesOnMap.length ? 14.25 : 7};
+let clykMap;
+let mapStatus = 'loading';
+let mapLibrary;
+let currentBusiness;
+let lastMapTrigger;
+let loadingMap = false;
+let mapStylesheet;
+
+function renderMapStatus() {
+  const failed = mapStatus === 'failed';
+  const available = mapStatus === 'ready';
+  mapPanel.toggleAttribute('data-map-ready', available);
+  byId('map-controls').hidden = !available;
+  byId('map-load').hidden = available;
+  mapRetry.hidden = !failed;
+  mapText.textContent = failed ? say(
+    'El mapa no pudo cargar. Puedes abrir la ficha del comercio o ver la ruta.',
+    'The map could not load. You can still open the business card or directions.',
+  ) : say('Cargando mapa…', 'Loading map…');
+}
+
+function mapDirections(business, navigate) {
+  const url = new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('destination', business.coordinates.join(','));
+  url.searchParams.set('travelmode', 'driving');
+  if (navigate) url.searchParams.set('dir_action', 'navigate');
+  return url.href;
+}
+
+function merchantIcon(src, className) {
+  const icon = make('img', className);
+  icon.src = src;
+  icon.alt = '';
+  return icon;
+}
+
+function syncMapSelection() {
+  for (const [id, pin] of pinsOnMap) {
+    const selected = id === currentBusiness?.id;
+    pin.node.classList.toggle('is-selected', selected);
+    pin.node.setAttribute('aria-expanded', String(selected));
+    pin.image.src = selected ? mapIcons.selected : mapIcons.default;
+  }
+  for (const button of mapDirectory.querySelectorAll('[data-map-business]')) {
+    button.setAttribute('aria-expanded', String(button.dataset.mapBusiness === currentBusiness?.id));
+  }
+}
+
+function renderMapDetails() {
+  mapDetails.hidden = !currentBusiness;
+  if (!currentBusiness) {
+    mapDetails.replaceChildren();
+    return;
+  }
+  const business = currentBusiness;
+  const top = make('div', 'map-details-top');
+  const info = make('div', 'map-details-info');
+  const heading = make('h3', '', business.name);
+  heading.id = 'map-business-title';
+  heading.tabIndex = -1;
+  const close = make('button', 'map-dismiss', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', say('Cerrar ficha', 'Close business details'));
+  close.addEventListener('click', () => {
+    currentBusiness = undefined;
+    renderMapDetails();
+    syncMapSelection();
+    if (lastMapTrigger?.isConnected) lastMapTrigger.focus({preventScroll: true});
+  });
+  info.append(heading, make('p', '', business.area + ' · ' + say(...business.address)));
+  top.append(merchantIcon(business.logo, 'map-business-logo'), info, close);
+  const offerings = business.services.map(service => say(...service.title)).join(' · ');
+  const facts = make('div', 'map-facts');
+  facts.append(make('p', '', say(...business.hours)), make('p', '', offerings));
+
+  const actions = make('div', 'map-detail-actions');
+  const directions = businessLink(say('Cómo llegar', 'Directions'), mapDirections(business, false), 'button button-lime');
+  const navigate = businessLink(say('Iniciar ruta', 'Start navigation'), mapDirections(business, true), 'button button-outline');
+  for (const link of [directions, navigate]) {
+    link.target = '_blank';
+    link.rel = 'noopener';
+  }
+  const target = new URL(location.pathname, location.origin);
+  target.searchParams.set('provincia', business.province);
+  target.hash = business.id;
+  const services = businessLink(say('Ver ficha y reservar', 'View listing and book'), target.href, 'map-service-link');
+  services.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    province.value = business.province;
+    search.value = business.name;
+    category = 'all';
+    useProvince();
+    const listing = byId(business.id);
+    if (listing) {
+      listing.tabIndex = -1;
+      listing.focus({preventScroll: true});
+      listing.scrollIntoView({block: 'start'});
+    }
+  });
+  actions.append(directions, navigate, services);
+  mapDetails.replaceChildren(top, facts, actions);
+}
+
+function centerOnBusiness(business) {
+  if (mapStatus !== 'ready') return;
+  const view = {center: business.coordinates.slice().reverse(), zoom: Math.max(16.25, clykMap.getZoom()), offset: [0, -88]};
+  // Ease rather than fly for nearby places; the pin stays above the details.
+  if (reducedMotion.matches) clykMap.easeTo({...view, duration: 0});
+  else clykMap.easeTo({...view, duration: 670});
+}
+
+function openMapBusiness(business, trigger, keyboard = false, scroll = false) {
+  currentBusiness = business;
+  lastMapTrigger = trigger;
+  renderMapDetails();
+  syncMapSelection();
+  centerOnBusiness(business);
+  if (scroll && compactNav.matches) mapPanel.scrollIntoView({block: 'start'});
+  if (keyboard) byId('map-business-title').focus({preventScroll: true});
+}
+
+function visibleMapBusinesses() {
+  const terms = normalize(mapSearch.value.trim()).split(/\s+/).filter(Boolean);
+  return businessesOnMap.filter(business => terms.every(term => normalize([
+    business.name, business.area, business.province, ...business.address,
+    ...business.services.flatMap(service => service.title),
+  ].join(' ')).includes(term)));
+}
+
+function renderMapDirectory() {
+  const matching = visibleMapBusinesses();
+  if (!matching.length) {
+    mapDirectory.replaceChildren(make('p', 'map-no-results', say('No encontramos ese comercio en Clyk.', 'No Clyk businesses match your search.')));
+    return;
+  }
+  mapDirectory.replaceChildren(...matching.map(business => {
+    const button = make('button', 'map-directory-entry');
+    button.type = 'button';
+    button.dataset.mapBusiness = business.id;
+    button.setAttribute('aria-controls', 'map-details');
+    button.setAttribute('aria-expanded', String(business.id === currentBusiness?.id));
+    const copy = make('span', 'map-directory-copy');
+    copy.append(make('strong', '', business.name), make('small', '', business.area));
+    const arrow = make('span', 'map-directory-arrow', '↗');
+    arrow.setAttribute('aria-hidden', 'true');
+    button.append(merchantIcon(mapIcons.default, 'map-directory-pin'), copy, arrow);
+    button.addEventListener('click', event => openMapBusiness(business, button, event.detail === 0, true));
+    return button;
+  }));
+}
+
+function installMapPins() {
+  for (const business of businessesOnMap) {
+    const pin = make('button', 'map-merchant-pin');
+    pin.type = 'button';
+    pin.setAttribute('aria-label', business.name);
+    pin.setAttribute('aria-controls', 'map-details');
+    const image = merchantIcon(mapIcons.default, 'map-marker-image');
+    const name = make('span', 'map-marker-name', business.name);
+    name.setAttribute('aria-hidden', 'true');
+    pin.append(image, name);
+    pin.addEventListener('click', event => {
+      event.stopPropagation();
+      openMapBusiness(business, pin, event.detail === 0);
+    });
+    new mapLibrary.Marker({element: pin, anchor: 'bottom', offset: [0, 5]})
+      .setLngLat(business.coordinates.slice().reverse()).addTo(clykMap);
+    pinsOnMap.set(business.id, {node: pin, image});
+  }
+  syncMapSelection();
+}
+
+function updateVisibleMapLabels() {
+  mapCanvas.toggleAttribute('data-zoom-labels', clykMap.getZoom() >= 14.7);
+}
+
+function loadMapCss() {
+  if (!mapStylesheet) {
+    mapStylesheet = new Promise((resolve, reject) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'web-assets/maplibre/maplibre-gl.css';
+      link.onload = resolve;
+      link.onerror = () => {
+        link.remove();
+        mapStylesheet = undefined;
+        reject(new Error('Map stylesheet unavailable'));
+      };
+      document.head.append(link);
+    });
+  }
+  return mapStylesheet;
+}
+
+async function openClykMap() {
+  if (loadingMap || mapStatus === 'ready') return;
+  loadingMap = true;
+  mapStatus = 'loading';
+  renderMapStatus();
+  try {
+    const [library, style] = await Promise.all([
+      import('./web-assets/maplibre/maplibre-gl.mjs'), import('./web-map-style.mjs'), loadMapCss(),
+    ]);
+    mapLibrary = library;
+    mapLibrary.setWorkerUrl(new URL('web-assets/maplibre/maplibre-gl-worker.mjs', document.baseURI).href);
+    const instance = new mapLibrary.Map({
+      container: mapCanvas,
+      style: style.default,
+      ...mapStart,
+      minZoom: 5,
+      maxZoom: 19,
+      maxBounds: [[-85.5, 5.3], [-75.2, 11.3]],
+      cooperativeGestures: true,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      attributionControl: {compact: true},
+      locale: {
+        'AttributionControl.ToggleAttribution': say('Mostrar créditos del mapa', 'Show map credits'),
+        'ScrollZoomBlocker.CtrlMessage': say('Usa Ctrl + scroll para acercar el mapa', 'Use Ctrl + scroll to zoom the map'),
+        'ScrollZoomBlocker.CmdMessage': say('Usa ⌘ + scroll para acercar el mapa', 'Use ⌘ + scroll to zoom the map'),
+        'TouchPanBlocker.Message': say('Usa dos dedos para mover el mapa', 'Use two fingers to move the map'),
+      },
+    });
+    clykMap = instance;
+    await new Promise((resolve, reject) => {
+      const deadline = setTimeout(() => reject(new Error('Map data unavailable')), 14000);
+      instance.once('load', () => {
+        clearTimeout(deadline);
+        resolve();
+      });
+    });
+    mapStatus = 'ready';
+    installMapPins();
+    instance.on('zoom', updateVisibleMapLabels);
+    updateVisibleMapLabels();
+    if (currentBusiness) centerOnBusiness(currentBusiness);
+  } catch {
+    clykMap?.remove();
+    clykMap = undefined;
+    pinsOnMap.clear();
+    mapStatus = 'failed';
+  } finally {
+    loadingMap = false;
+    renderMapStatus();
+  }
+}
+
+byId('map-search-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const business = visibleMapBusinesses()[0];
+  if (business) openMapBusiness(business, mapSearch, true, true);
+});
+mapSearch.addEventListener('input', renderMapDirectory);
+mapRetry.addEventListener('click', openClykMap);
+byId('map-zoom-in').addEventListener('click', () => clykMap?.zoomIn({duration: reducedMotion.matches ? 0 : 320}));
+byId('map-zoom-out').addEventListener('click', () => clykMap?.zoomOut({duration: reducedMotion.matches ? 0 : 320}));
+byId('map-reset').addEventListener('click', () => {
+  currentBusiness = undefined;
+  renderMapDetails();
+  syncMapSelection();
+  clykMap?.easeTo({...mapStart, duration: reducedMotion.matches ? 0 : 570});
+});
+document.addEventListener('clyk:language', () => {
+  renderMapStatus();
+  renderMapDirectory();
+  renderMapDetails();
+});
+
+renderMapDirectory();
+const mapObserver = new IntersectionObserver(entries => {
+  if (!entries.some(entry => entry.isIntersecting)) return;
+  mapObserver.disconnect();
+  openClykMap();
+}, {rootMargin: '240px'});
+mapObserver.observe(mapPanel);
