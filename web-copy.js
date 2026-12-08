@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const englishCopy = {
   description: 'Find automotive services by province or near you and try scheduling a visit with Clyk.',
@@ -55,6 +55,8 @@ const englishCopy = {
   localIntro: 'Clyk brings service options together so you can discover automotive businesses in your area.',
   faqFirst: 'Frequently',
   faqAccent: 'asked questions.',
+  aboutQuestion: 'What is Clyk?',
+  aboutAnswer: 'Clyk helps you find car washes, repair shops and other automotive services in Panama. Compare prices and service times, and choose when to bring in your car.',
   locationQuestion: 'How is my location used?',
   locationAnswer: 'With your permission, Clyk searches within 20 km as the crow flies. Distances are estimated to the center of each area. Your location is used on this page without being saved or sent anywhere.',
   servicesQuestion: 'What services can I find?',
