@@ -39,7 +39,12 @@
             <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
           </div>
         </details>
-        <button class="request-link" type="button" data-open-requests><span aria-hidden="true">↗</span> <span data-copy="myRequests">Mis reservas</span> <span class="request-count" hidden></span></button>
+        <button class="request-link" type="button" data-open-requests>
+          <span class="request-label"><span data-copy="myRequests">Mis reservas</span><span class="request-count" hidden></span></span>
+          <span class="request-arrow" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+          </span>
+        </button>
         <svg class="glass-definition" aria-hidden="true" width="0" height="0" focusable="false">
           <defs><clipPath id="mast-glass-shape"></clipPath></defs>
         </svg>

@@ -442,6 +442,14 @@ for (const button of languageOptions) {
     byId('language-label').focus();
   });
 }
+const reservationsButton = document.querySelector('[data-open-requests]');
+reservationsButton.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'touch') reservationsButton.classList.add('is-pressed');
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  reservationsButton.addEventListener(type, () => reservationsButton.classList.remove('is-pressed'));
+}
+
 function syncNav() {
   navPanel.open = !compactNav.matches;
 }
