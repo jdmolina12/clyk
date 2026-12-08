@@ -1,4 +1,4 @@
-import {readRows,appendRows,USER_HEADERS} from '../lib/google-sheets.mjs';
+import {readRows,appendRows,updateRows,USER_HEADERS} from '../lib/google-sheets.mjs';
 const env=process.env;
 const headers=USER_HEADERS;
 async function json(url, options={}) {
@@ -14,7 +14,7 @@ const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 function cookie(res,token,maxAge=3500){
  res.setHeader('Set-Cookie','__Host-clyk='+encodeURIComponent(token)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+maxAge);
 }
-async function profile(idToken,fields){
+async function profile(idToken,fields,edit=false){
  const u=(await firebase('lookup',{idToken})).users?.[0];
  if(!u?.localId||!u.email||u.disabled)throw new Error('identity');
  const rows=await readRows('Users','A1:N1000');
@@ -23,12 +23,12 @@ async function profile(idToken,fields){
  const ix=rows.findIndex((r,i)=>i>0&&r[1]===u.localId);
  let row;
  if(ix<0){
-  if(!fields) throw new Error('profile missing');
+  if(!fields||edit) throw new Error('profile missing');
   const now=new Date().toISOString();
   row=[u.localId,u.localId,fields.first,fields.last,u.email,fields.phone,fields.province,'user','active','',String(!!u.emailVerified),now,now,now];
   await appendRows('Users','A1:N1000',[row]);
- }else{row=rows[ix]; if(row[8]!=='active')throw new Error('inactive');}
- return {first_name:row[2],last_name:row[3],email:u.email,province:row[6],email_verified:!!u.emailVerified};
+ }else{row=rows[ix]; if(row[8]!=='active')throw new Error('inactive'); if(edit){if(!fields)throw new Error('fields'); await updateRows('Users','C'+(ix+1)+':G'+(ix+1),[[fields.first,fields.last,row[4],fields.phone,fields.province]]); await updateRows('Users','M'+(ix+1),[[new Date().toISOString()]]); row=[...row]; row[2]=fields.first;row[3]=fields.last;row[5]=fields.phone;row[6]=fields.province;}}
+ return {first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
@@ -45,6 +45,13 @@ export default async function handler(req,res){
  if(!req.headers['content-type']?.startsWith('application/json')||!req.body||Buffer.byteLength(JSON.stringify(req.body))>4000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
  if(b.action==='logout'){cookie(res,'',0);return res.status(200).json({ok:true});}
+ if(b.action==='update'){
+ const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));
+ if(!raw)return res.status(401).json({error:'Inicia sesión.'});
+ const fields={first:clean(b.first_name,80),last:clean(b.last_name,80),phone:clean(b.phone,30),province:clean(b.province,80)};
+ if(!fields.first||!fields.last||!['Bocas del Toro','Chiriquí','Coclé','Colón','Darién','Herrera','Los Santos','Panamá','Panamá Oeste','Veraguas'].includes(fields.province))return res.status(400).json({error:'Completa los datos del perfil.'});
+ return res.status(200).json({profile:await profile(decodeURIComponent(raw.slice('__Host-clyk='.length)),fields,true)});
+ }
  const email=clean(b.email,254).toLowerCase(), password=b.password;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length<8||password.length>128)return res.status(400).json({error:'Revisa tu correo y contraseña (mínimo 8 caracteres).'});
  if(!['register','login'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
