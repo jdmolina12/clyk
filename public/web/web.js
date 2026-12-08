@@ -165,10 +165,20 @@ function businessRates(items) {
   return rates;
 }
 
+let catalogVehicle;
+const expandedMerchants = new Set();
+
 function businessCard(business, services) {
   const card = make('article', 'business-card');
   card.id = business.id;
-  const head = make('div', 'business-head');
+  const listing = make('details', 'business-listing');
+  listing.open = expandedMerchants.has(business.id);
+  listing.addEventListener('toggle', () => {
+    if (!listing.isConnected) return;
+    if (listing.open) expandedMerchants.add(business.id);
+    else expandedMerchants.delete(business.id);
+  });
+  const head = make('summary', 'business-head');
   const identity = make('div', 'business-identity');
   const logo = make('img', 'business-logo');
   logo.src = business.logo;
@@ -186,11 +196,27 @@ function businessCard(business, services) {
   }
   identity.append(logo, about);
 
-  head.append(identity, businessLink(say('Ver en Maps ↗', 'View on Maps ↗'), business.maps, 'button button-outline'));
-
-  const information = make('p', 'business-info');
+  const eligible = services.flatMap(service => service.rates).filter(rate =>
+    Number.isFinite(rate.amount) && (!catalogVehicle || rate.vehicleClass === catalogVehicle.vehicleClass));
+  const quote = eligible.length
+    ? say('Desde ', 'From ') + money(Math.min(...eligible.map(rate => rate.amount)))
+    : say('Tarifa por confirmar', 'Price pending');
+  const pricing = make('div', 'business-summary-price');
+  pricing.append(make('strong', '', quote));
+  if (catalogVehicle) pricing.append(make('small', '', catalogVehicle.make + ' ' + catalogVehicle.model));
+  const chevron = make('span', 'business-chevron');
+  chevron.setAttribute('aria-hidden', 'true');
+  pricing.append(chevron);
+  head.append(identity, pricing);
+  const information = make('div', 'business-info');
   information.append(make('span', '', say(...business.hours)));
-  card.append(head, information);
+  const mapLink = businessLink(say('Ver en Clyk Map', 'View in Clyk Map'), '#mapa', 'button button-outline');
+  mapLink.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('clyk:show-business', {detail: business.id}));
+  });
+  information.append(mapLink);
+  listing.append(head, information);
+  card.append(listing);
 
   const tariff = make('div', 'business-tariff');
   for (const service of services) {
@@ -201,19 +227,6 @@ function businessCard(business, services) {
     } else {
       group.append(make('p', 'quote', say('Tarifa por confirmar', 'Price pending')));
     }
-    if (service.pastOffer) {
-      const archive = make('div', 'past-offer');
-      const validUntil = formatDate(new Date(service.pastOffer.validUntil + 'T12:00:00-05:00'));
-      archive.append(
-        make('p', 'past-offer-label', say('Promoción vencida · ', 'Expired offer · ') + validUntil),
-        make('p', '', say(...service.pastOffer.includes)),
-        businessRates(service.pastOffer.rates),
-      );
-      group.append(archive);
-    }
-    let sourceLabel = say('Ver el servicio ↗', 'View the service ↗');
-    if (service.rates.length) sourceLabel = say('Ver tarifas publicadas ↗', 'View published rates ↗');
-    if (service.pastOffer) sourceLabel = say('Ver promoción publicada ↗', 'View original offer ↗');
     const actions = make('div', 'business-service-actions');
     if (service.rates.some(rate => rate.amount !== null)) {
       const order = make('button', 'button button-lime', say('Reservar y pagar', 'Book and pay'));
@@ -222,11 +235,10 @@ function businessCard(business, services) {
       order.dataset.offer = service.id;
       actions.append(order);
     }
-    actions.append(businessLink(sourceLabel, service.source, 'business-source'));
     group.append(actions);
     tariff.append(group);
   }
-  card.append(tariff);
+  listing.append(tariff);
   return card;
 }
 

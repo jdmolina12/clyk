@@ -226,6 +226,7 @@ garageForm.addEventListener('submit', async event => {
       formError(say('Ya tienes un vehículo guardado con esta placa.', 'You already have a vehicle with this plate.'));
       return;
     }
+    syncCatalogVehicle();
     if (selectedOffer) {
       openOrder(result.profile, result.car.id);
     } else {
@@ -362,6 +363,7 @@ function renderOrder(order) {
 }
 
 function renderBookings() {
+  syncCatalogVehicle();
   const state = checkoutState();
   const profile = activeProfile(state);
   const orders = profile ? state.orders.filter(order => order.email === profile.email) : [];
@@ -436,6 +438,23 @@ window.addEventListener('storage', event => {
     renderBookings();
     if (bookingDialog.open && !orderForm.hidden && !activeProfile(checkoutState())) proceed();
     else refreshQuote();
+  }
+});
+function syncCatalogVehicle() {
+  const vehicle = activeProfile(checkoutState())?.vehicles[0];
+  if (catalogVehicle?.id !== vehicle?.id || catalogVehicle?.vehicleClass !== vehicle?.vehicleClass) {
+    catalogVehicle = vehicle;
+    renderResults();
+  }
+  byId('catalog-account').textContent = vehicle
+    ? say('Mis vehículos', 'My vehicles') : say('Registrar mi vehículo', 'Register my vehicle');
+}
+byId('catalog-account').addEventListener('click', () => {
+  if (catalogVehicle) {
+    renderBookings();
+    requestsDialog.showModal();
+  } else {
+    startBooking(null, true);
   }
 });
 const vehiclePicker = createVehiclePicker(optionMenu, classLabel);

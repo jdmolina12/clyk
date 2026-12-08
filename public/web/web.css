@@ -163,7 +163,7 @@ input,select{width:100%;color:var(--ink);min-width:0;min-height:47px;padding:10p
 .business-about h3{font-size:clamp(1.55rem,4vw,2.35rem);margin-bottom:4px}
 .business-about p,.business-info{font-size:.84rem;color:#55465e}
 .business-info{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;margin-top:12px}
-.business-info a,.business-source{color:#55118e;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.business-info a{color:#55118e}
 .business-head .button,.business-service-actions .button{min-height:37px;padding-inline:13px;font-size:.8rem}
 .business-tariff{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:start}
 .business-service{flex:1 1 205px;min-width:0;border:1px solid #e7dbea;background:#fff;border-radius:12px;padding:13px}
@@ -174,10 +174,6 @@ input,select{width:100%;color:var(--ink);min-width:0;min-height:47px;padding:10p
 .business-rate dd{margin:0;white-space:nowrap;font-weight:700}
 .business-service .quote{font-size:.79rem;color:#55465e;font-weight:500}
 .business-service-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.business-source{display:inline-block;margin-top:3px;font-size:.73rem}
-.past-offer{margin-top:9px;padding:8px 10px;background:#f6f0fa;border-radius:8px;color:#55465e;font-size:.77rem}
-.past-offer-label{font-weight:750;color:#59118b;margin-bottom:3px}
-.past-offer .business-rates{grid-template-columns:1fr;margin:3px 0 0}
 @media(max-width:590px){
   .business-rates{grid-template-columns:1fr}
   .business-card{padding:15px}
@@ -423,4 +419,27 @@ dialog h2{font-size:clamp(2.05rem,6vw,3.1rem);margin-bottom:14px}
   .motion .reveal{opacity:1;transform:none}
   .hero-image{transform:none}
   .headline-react em,.headline-react:hover em{translate:none}
+}
+
+/* Compact merchant listings and touch interaction */
+html{touch-action:manipulation}
+.mast-cluster>:is(.brand-chip,.nav-panel,.language-panel,.request-link),.mast-inner nav,.mast-inner nav a,.mast-inner summary{border-radius:999px}
+.mast-cluster .request-link,.mast-cluster.has-glass>.request-link{border-color:var(--lime);background-clip:border-box}
+.hero-actions>.button{min-height:55px;padding-inline:clamp(15px,2vw,26px);font-size:clamp(.9rem,1.3vw,1.08rem)}
+.hero-actions .hero-secondary{border:1px solid #ffffff48;background:#ffffff0a}
+#catalog-account{margin-bottom:12px}
+.business-listing>summary{cursor:pointer;list-style:none}
+.business-summary-price{display:grid;grid-template-columns:minmax(0,1fr) 14px;gap:2px 12px;align-items:center;text-align:right;flex:none;color:#591399}
+.business-summary-price small{color:var(--muted);grid-row:2}
+.business-chevron{grid-column:2;grid-row:1 / span 2;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.business-listing[open] .business-chevron{transform:rotate(225deg)}
+.business-listing .business-info{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:16px}
+.business-listing .business-info .button{min-height:36px;padding-inline:12px}
+@media(max-width:760px){
+  input,select,textarea{font-size:16px}
+  .mast-inner nav{border-radius:20px}
+}
+@media(max-width:520px){
+  .business-listing .business-head{display:grid;gap:12px}
+  .business-summary-price{text-align:left}
 }

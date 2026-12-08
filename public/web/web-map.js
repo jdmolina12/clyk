@@ -275,6 +275,8 @@ function renderMapDetails() {
     useProvince();
     const listing = byId(business.id);
     if (listing) {
+      const profile = listing.querySelector('details');
+      if (profile) profile.open = true;
       listing.tabIndex = -1;
       listing.focus({preventScroll: true});
       listing.scrollIntoView({block: 'start'});
@@ -405,6 +407,7 @@ async function openClykMap() {
       minZoom: 5,
       maxZoom: 19,
       cooperativeGestures: true,
+      doubleClickZoom: !matchMedia('(pointer: coarse)').matches,
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
@@ -491,3 +494,10 @@ const mapObserver = new IntersectionObserver(entries => {
   openClykMap();
 }, {rootMargin: '240px'});
 mapObserver.observe(mapPanel);
+
+document.addEventListener('clyk:show-business', ({detail}) => {
+  const business = businessesOnMap.find(item => item.id === detail);
+  if (!business) return;
+  openMapBusiness(business, null);
+  openClykMap();
+});
