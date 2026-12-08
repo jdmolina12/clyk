@@ -21,6 +21,7 @@
 </head>
 <body>
   <a class="skip" href="#main"><span data-copy="skip">Saltar al contenido</span></a>
+  <div class="page-progress" aria-hidden="true"></div>
   <header class="masthead">
     <div class="wrap mast-inner">
       <div class="mast-cluster">
@@ -44,7 +45,6 @@
         </svg>
         <span class="mast-glass" aria-hidden="true"></span>
       </div>
-      <div class="page-progress" aria-hidden="true"></div>
     </div>
   </header>
 
@@ -117,11 +117,13 @@
           <div class="map-topline">
             <span class="map-legend"><img src="web-assets/map-pin-lime.svg" alt="" width="28" height="28"><span data-copy="mapLegend">Comercios en Clyk</span></span>
             <div id="map-controls" class="map-controls" role="group" aria-label="Controles del mapa" data-copy-aria-label="mapControls" hidden>
+              <button type="button" id="map-locate" aria-label="Mi ubicación" data-copy-aria-label="mapLocate"><span class="map-location-icon" aria-hidden="true"></span></button>
               <button type="button" id="map-reset" aria-label="Recentrar mapa" data-copy-aria-label="mapReset">◎</button>
               <button type="button" id="map-zoom-in" aria-label="Acercar mapa" data-copy-aria-label="mapZoomIn">+</button>
               <button type="button" id="map-zoom-out" aria-label="Alejar mapa" data-copy-aria-label="mapZoomOut">−</button>
             </div>
           </div>
+          <p id="map-location-status" class="map-location-status" role="status" hidden></p>
           <div id="map-load" class="map-load">
             <p id="map-message" role="status" data-copy="mapLoading">Cargando mapa…</p>
             <button type="button" id="map-retry" class="button button-lime" data-copy="mapRetry" hidden>Volver a intentar</button>
@@ -129,7 +131,7 @@
           <article id="map-details" class="map-details" aria-labelledby="map-business-title" hidden></article>
         </div>
         <div class="brand-copy">
-          <p class="overline"><img src="web-assets/clyk-02.svg" width="19" height="19" alt=""><span data-copy="localLead">Clyk en Panamá</span></p>
+          <div class="map-brand"><span>Clyk Maps</span><img src="web-assets/map-pin-violet.svg" width="36" height="36" alt=""></div>
           <h2 id="brand-title" class="headline-react"><span data-copy="localFirst">El cuidado de tu</span><br><span data-copy="localSecond">carro empieza</span><br><em data-copy="localAccent">cerca de ti</em></h2>
           <form id="map-search-form" class="map-search" role="search">
             <label for="map-search" data-copy="mapSearchLabel">Buscar en comercios Clyk</label>

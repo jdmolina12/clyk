@@ -43,6 +43,7 @@ let category = 'all';
 let limit = pageSize;
 let toastTimer;
 let nearbyDistances;
+let visitorLocation;
 let locationMessage = null;
 let locationRequest = 0;
 let requestingLocation = false;
@@ -63,6 +64,11 @@ function renderLocation() {
   province.disabled = Boolean(nearbyDistances);
   manualLocation.hidden = !(requestingLocation || nearbyDistances);
   for (const button of locateButtons) button.disabled = requestingLocation;
+}
+
+function publishVisitorLocation(location) {
+  visitorLocation = location;
+  document.dispatchEvent(new Event('clyk:location'));
 }
 
 function finishLocation(status) {
@@ -87,6 +93,7 @@ async function requestLocation({scroll = false} = {}) {
     ...localBusinesses.map(business => [business.id, business.coordinates]),
   ]) : undefined;
   finishLocation(location.status);
+  publishVisitorLocation(location);
 }
 
 function useProvince() {
@@ -498,6 +505,9 @@ for (const element of document.querySelectorAll('.reveal')) reveal.observe(eleme
 const road = document.querySelector('.road');
 const steps = [...road.children];
 const hero = document.querySelector('.hero');
+const progressBar = document.querySelector('.page-progress');
+const darkSections = [hero, document.querySelector('.journey'), document.querySelector('.footer')];
+const progressSampleY = 4;
 const navLinks = [...document.querySelectorAll('.mast-inner nav a')];
 const sections = navLinks.map(link => document.querySelector(link.hash));
 const clamp = n => Math.max(0, Math.min(1, n));
@@ -510,7 +520,12 @@ function updateScroll() {
   const roadBox = road.getBoundingClientRect();
   const current = sections.findLastIndex(section => section.getBoundingClientRect().top <= innerHeight * .35);
 
-  root.style.setProperty('--page-scroll', clamp(scrollY / Math.max(1, root.scrollHeight - innerHeight)));
+  const darkAtTop = darkSections.some(section => {
+    const bounds = section.getBoundingClientRect();
+    return bounds.top <= progressSampleY && bounds.bottom > progressSampleY;
+  });
+  progressBar.toggleAttribute('data-dark-background', darkAtTop);
+  root.style.setProperty('--page-scroll', clamp(scrollY / Math.max(1, root.scrollHeight - root.clientHeight)));
   const progress = reducedMotion.matches ? 1 :
     clamp((innerHeight * .88 - roadBox.top) / (innerHeight * .48 + roadBox.height * .45));
   road.style.setProperty('--road-scroll', progress);
@@ -536,4 +551,13 @@ new ResizeObserver(queueScrollUpdate).observe(document.body);
 queueScrollUpdate();
 
 // Shared merchant links open the province the visitor selected in that link.
-if (!provinces.includes(requestedProvince)) requestLocation();
+if (!provinces.includes(requestedProvince)) {
+  requestLocation();
+} else {
+  navigator.permissions?.query({name: 'geolocation'}).then(async permission => {
+    if (permission.state !== 'granted') return;
+    const previousRequest = locationRequest;
+    const location = await readCatalogLocation();
+    if (previousRequest === locationRequest && !requestingLocation) publishVisitorLocation(location);
+  }).catch(() => {});
+}

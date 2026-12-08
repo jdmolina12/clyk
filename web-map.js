@@ -5,6 +5,8 @@ const mapPanel = byId('map-panel');
 const mapText = byId('map-message');
 const mapRetry = byId('map-retry');
 const mapDetails = byId('map-details');
+const mapLocate = byId('map-locate');
+const mapLocationStatus = byId('map-location-status');
 const mapSearch = byId('map-search');
 const mapDirectory = byId('map-businesses');
 const businessesOnMap = localBusinesses.filter(business => business.coordinates?.length === 2
@@ -19,6 +21,8 @@ let currentBusiness;
 let lastMapTrigger;
 let loadingMap = false;
 let mapStylesheet;
+let userMarker;
+let usingMapLocation = false;
 
 function renderMapStatus() {
   const failed = mapStatus === 'failed';
@@ -31,6 +35,41 @@ function renderMapStatus() {
     'El mapa no pudo cargar. Puedes abrir la ficha del comercio o ver la ruta.',
     'The map could not load. You can still open the business card or directions.',
   ) : say('Cargando mapa…', 'Loading map…');
+}
+
+function centerOnVisitor() {
+  if (mapStatus !== 'ready' || visitorLocation?.status !== 'nearby') return;
+  clykMap.easeTo({
+    center: [visitorLocation.longitude, visitorLocation.latitude],
+    zoom: mapStart.zoom,
+    duration: reducedMotion.matches ? 0 : 540,
+  });
+}
+
+function renderMapLocation() {
+  const found = visitorLocation?.status === 'nearby';
+  mapLocate.toggleAttribute('data-has-location', found);
+  mapLocate.disabled = usingMapLocation && requestingLocation;
+  mapLocationStatus.hidden = !usingMapLocation || found;
+  if (!mapLocationStatus.hidden) {
+    const status = requestingLocation ? 'pending' : visitorLocation?.status;
+    mapLocationStatus.textContent = geoMessages[status] ? say(...geoMessages[status]) : '';
+    mapLocationStatus.hidden = !status;
+  }
+  if (mapStatus !== 'ready' || !found) {
+    userMarker?.remove();
+    userMarker = undefined;
+    return;
+  }
+  if (!userMarker) {
+    const dot = make('div', 'map-user-position');
+    dot.setAttribute('role', 'img');
+    userMarker = new mapLibrary.Marker({element: dot, anchor: 'center'});
+    userMarker.setLngLat([visitorLocation.longitude, visitorLocation.latitude]).addTo(clykMap);
+  } else {
+    userMarker.setLngLat([visitorLocation.longitude, visitorLocation.latitude]);
+  }
+  userMarker.getElement().setAttribute('aria-label', say('Tu ubicación aproximada', 'Your approximate location'));
 }
 
 function mapDirections(business, navigate) {
@@ -225,7 +264,6 @@ async function openClykMap() {
       ...mapStart,
       minZoom: 5,
       maxZoom: 19,
-      maxBounds: [[-85.5, 5.3], [-75.2, 11.3]],
       cooperativeGestures: true,
       dragRotate: false,
       pitchWithRotate: false,
@@ -250,7 +288,9 @@ async function openClykMap() {
     installMapPins();
     instance.on('zoom', updateVisibleMapLabels);
     updateVisibleMapLabels();
+    renderMapLocation();
     if (currentBusiness) centerOnBusiness(currentBusiness);
+    else centerOnVisitor();
   } catch {
     clykMap?.remove();
     clykMap = undefined;
@@ -269,6 +309,21 @@ byId('map-search-form').addEventListener('submit', event => {
 });
 mapSearch.addEventListener('input', renderMapDirectory);
 mapRetry.addEventListener('click', openClykMap);
+mapLocate.addEventListener('click', async () => {
+  usingMapLocation = true;
+  if (visitorLocation?.status === 'nearby') {
+    centerOnVisitor();
+    return;
+  }
+  const lookup = requestLocation();
+  renderMapLocation();
+  await lookup;
+  renderMapLocation();
+});
+document.addEventListener('clyk:location', () => {
+  renderMapLocation();
+  if (!currentBusiness || usingMapLocation) centerOnVisitor();
+});
 byId('map-zoom-in').addEventListener('click', () => clykMap?.zoomIn({duration: reducedMotion.matches ? 0 : 320}));
 byId('map-zoom-out').addEventListener('click', () => clykMap?.zoomOut({duration: reducedMotion.matches ? 0 : 320}));
 byId('map-reset').addEventListener('click', () => {
@@ -279,6 +334,7 @@ byId('map-reset').addEventListener('click', () => {
 });
 document.addEventListener('clyk:language', () => {
   renderMapStatus();
+  renderMapLocation();
   renderMapDirectory();
   renderMapDetails();
 });
