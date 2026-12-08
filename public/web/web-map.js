@@ -14,7 +14,7 @@ const mapDirectory = byId('map-businesses');
 const businessesOnMap = localBusinesses.filter(business => business.coordinates?.length === 2
   && business.coordinates.every(Number.isFinite));
 const pinsOnMap = new Map();
-const mapIcons = {default: 'web-assets/map-pin-lime.svg', selected: 'web-assets/map-pin-violet.svg'};
+const mapIcons = {default: '/web/web-assets/map-pin-lime.svg', selected: '/web/web-assets/map-pin-violet.svg'};
 const mapStart = {center: businessesOnMap[0]?.coordinates.slice().reverse() ?? [-80.38, 8.55], zoom: businessesOnMap.length ? 14.25 : 7};
 let clykMap;
 let mapStatus = 'loading';
@@ -374,7 +374,7 @@ function loadMapCss() {
     mapStylesheet = new Promise((resolve, reject) => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = 'web-assets/maplibre/maplibre-gl.css';
+      link.href = '/web/web-assets/maplibre/maplibre-gl.css';
       link.onload = resolve;
       link.onerror = () => {
         link.remove();
@@ -397,7 +397,7 @@ async function openClykMap() {
       import('./web-assets/maplibre/maplibre-gl.mjs'), import('./web-map-style.mjs'), loadMapCss(),
     ]);
     mapLibrary = library;
-    mapLibrary.setWorkerUrl(new URL('web-assets/maplibre/maplibre-gl-worker.mjs', document.baseURI).href);
+    mapLibrary.setWorkerUrl(new URL('/web/web-assets/maplibre/maplibre-gl-worker.mjs', document.baseURI).href);
     const instance = new mapLibrary.Map({
       container: mapCanvas,
       style: style.default,

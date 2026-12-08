@@ -7,7 +7,7 @@ const localBusinesses = [{
   area: 'Coronado, Las Lajas',
   address: ['Detrás de El Machetazo', 'Behind El Machetazo'],
   coordinates: [8.5454697, -79.9142631],
-  logo: 'web-assets/car-wash-pacific.png',
+  logo: '/web/web-assets/car-wash-pacific.png',
   maps: 'https://maps.app.goo.gl/eSB3qTBp1pE47mjZ6',
   hours: ['Lun–sáb, 8:00 a. m.–7:00 p. m. · Dom cerrado', 'Mon–Sat, 8:00 AM–7:00 PM · Sun closed'],
   bookingClosedDays: [0],
