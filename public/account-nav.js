@@ -1,1 +1,1 @@
-fetch('/api/account',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d?.profile)return;const a=document.getElementById('account-nav'),b=document.getElementById('register-nav');if(a)a.textContent='Mi perfil';if(b)b.hidden=true;}).catch(()=>{});
+fetch('/api/account',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d?.profile)return;const a=document.getElementById('account-nav');if(a){a.setAttribute('aria-label','Mi perfil');a.title='Mi perfil';}}).catch(()=>{});
