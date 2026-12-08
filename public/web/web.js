@@ -12,7 +12,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const languageOptions = [...document.querySelectorAll('[data-language]')];
 const languagePanel = document.querySelector('.language-panel');
 const navPanel = document.querySelector('.nav-panel');
-const compactNav = matchMedia('(max-width: 760px)');
+const compactNav = matchMedia('(max-width: 860px)');
 const copy = [];
 for (const attribute of ['text', 'aria-label', 'alt', 'placeholder', 'content']) {
   const selector = attribute === 'text' ? 'data-copy' : 'data-copy-' + attribute;
@@ -468,16 +468,25 @@ if (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdr
       const bounds = segment.getBoundingClientRect();
       const x = bounds.left - origin.left;
       const y = bounds.top - origin.top;
-      const rx = parseFloat(getComputedStyle(segment).borderTopLeftRadius);
-      shapes.push(makeShape('rect', {x, y, width: bounds.width, height: bounds.height, rx}));
+      const radius = Math.min(bounds.width, bounds.height) / 2;
+      shapes.push(makeShape('rect', {x, y, width: bounds.width, height: bounds.height, rx: radius, ry: radius}));
       if (index === 0) continue;
-      const left = x - gap - 13;
-      const top = y + bounds.height / 2 - 17;
-      const profile = [[0, 0], [.19, .08], [.33, .25], [.45, .30], [.55, .30],
-        [.67, .25], [.81, .08], [1, 0], [1, 1], [.81, .92], [.67, .75],
-        [.55, .70], [.45, .70], [.33, .75], [.19, .92], [0, 1]];
-      const points = profile.map(([u, v]) => (left + u * (gap + 26)) + ',' + (top + v * 34));
-      shapes.push(makeShape('polygon', {points: points.join(' ')}));
+      const left = x - gap - 15;
+      const right = x + 15;
+      const center = y + bounds.height / 2;
+      const middle = (left + right) / 2;
+      const shoulder = Math.min(19, bounds.height * .36);
+      const waist = Math.min(9, bounds.height * .22);
+      const curve = 10;
+      const path = [
+        'M', left, center - shoulder,
+        'C', middle - curve, center - shoulder, middle - curve, center - waist, middle, center - waist,
+        'S', middle + curve, center - shoulder, right, center - shoulder,
+        'L', right, center + shoulder,
+        'C', middle + curve, center + shoulder, middle + curve, center + waist, middle, center + waist,
+        'S', middle - curve, center + shoulder, left, center + shoulder, 'Z',
+      ];
+      shapes.push(makeShape('path', {d: path.join(' ')}));
     }
     clip.replaceChildren(...shapes);
     updateGlassPreference();
