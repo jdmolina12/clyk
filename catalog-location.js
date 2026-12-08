@@ -21,7 +21,7 @@ const catalogAreaCenters = {
 
 const catalogRadiusKm = 20;
 
-function readCatalogLocation() {
+function readCatalogLocation({precise = false} = {}) {
   if (!window.isSecureContext || !navigator.geolocation) return Promise.resolve({status: 'unavailable'});
   return new Promise(resolve => {
     navigator.geolocation.getCurrentPosition(({coords}) => {
@@ -30,12 +30,13 @@ function readCatalogLocation() {
         resolve({status: 'imprecise'});
         return;
       }
-      // Hold approximate coordinates only in memory for this search.
-      resolve({status: 'nearby', latitude: Math.round(coords.latitude * 100) / 100,
-        longitude: Math.round(coords.longitude * 100) / 100});
+      const {latitude, longitude, accuracy} = coords;
+      resolve(precise
+        ? {status: 'nearby', latitude, longitude, accuracy}
+        : {status: 'nearby', latitude: Math.round(latitude * 100) / 100, longitude: Math.round(longitude * 100) / 100});
     }, error => {
       resolve({status: error.code === 1 ? 'denied' : 'failed'});
-    }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 0});
+    }, {enableHighAccuracy: precise, timeout: 10000, maximumAge: 0});
   }).catch(() => ({status: 'unavailable'}));
 }
 
