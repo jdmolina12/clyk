@@ -1,0 +1,1 @@
+fetch('/api/account',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d?.profile)return;const a=document.getElementById('account-nav');if(a){a.setAttribute('aria-label','Mi perfil');a.title='Mi perfil';}}).catch(()=>{});
