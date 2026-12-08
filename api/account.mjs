@@ -1,4 +1,5 @@
 import {readRows,appendRows,updateRows,USER_HEADERS} from '../lib/google-sheets.mjs';
+import {uploadProfilePhoto,readProfilePhoto} from '../lib/google-drive.mjs';
 const env=process.env;
 const headers=USER_HEADERS;
 async function json(url, options={}) {
@@ -14,7 +15,7 @@ const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 function cookie(res,token,maxAge=3500){
  res.setHeader('Set-Cookie','__Host-clyk='+encodeURIComponent(token)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+maxAge);
 }
-async function profile(idToken,fields,edit=false){
+async function profile(idToken,fields,edit=false,photo=null){
  const u=(await firebase('lookup',{idToken})).users?.[0];
  if(!u?.localId||!u.email||u.disabled)throw new Error('identity');
  const rows=await readRows('Users','A1:N1000');
@@ -28,7 +29,8 @@ async function profile(idToken,fields,edit=false){
   row=[u.localId,u.localId,fields.first,fields.last,u.email,fields.phone,fields.province,'user','active','',String(!!u.emailVerified),now,now,now];
   await appendRows('Users','A1:N1000',[row]);
  }else{row=rows[ix]; if(row[8]!=='active')throw new Error('inactive'); if(edit){if(!fields)throw new Error('fields'); await updateRows('Users','C'+(ix+1)+':G'+(ix+1),[[fields.first,fields.last,row[4],fields.phone,fields.province]]); await updateRows('Users','M'+(ix+1),[[new Date().toISOString()]]); row=[...row]; row[2]=fields.first;row[3]=fields.last;row[5]=fields.phone;row[6]=fields.province;}}
- return {first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
+ if(photo){if(ix<0)throw new Error('profile missing');const id=await uploadProfilePhoto(u.localId,photo);await updateRows('Users','J'+(ix+1),[[id]]);row=[...row];row[9]=id;}
+ return {has_photo:!!row[9],first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
@@ -39,11 +41,26 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));
  if(!raw)return res.status(401).json({error:'Inicia sesión.'});
- return res.status(200).json({profile:await profile(decodeURIComponent(raw.slice('__Host-clyk='.length)))});
+ const t=decodeURIComponent(raw.slice('__Host-clyk='.length));
+ if(req.query?.photo==='1'){
+ const u=(await firebase('lookup',{idToken:t})).users?.[0];if(!u?.localId||u.disabled)return res.status(401).end();
+ const rows=await readRows('Users','A1:N1000');if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');
+ const matches=rows.slice(1).filter(r=>r[1]===u.localId);
+ if(matches.length!==1||matches[0][8]!=='active'||!matches[0][9])return res.status(404).end();
+ const bytes=await readProfilePhoto(u.localId,matches[0][9]);res.setHeader('Content-Type','image/jpeg');return res.status(200).send(bytes);
+ }
+ return res.status(200).json({profile:await profile(t)});
  }
  if(req.method!=='POST')return res.status(405).json({error:'Método no permitido.'});
- if(!req.headers['content-type']?.startsWith('application/json')||!req.body||Buffer.byteLength(JSON.stringify(req.body))>4000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(!req.headers['content-type']?.startsWith('application/json')||!req.body||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
+ if(b.action!=='photo'&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(b.action==='photo'){
+ const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));if(!raw)return res.status(401).json({error:'Inicia sesión.'});
+ if(typeof b.image!=='string'||b.image.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.image))return res.status(400).json({error:'Imagen inválida.'});
+ const bytes=Buffer.from(b.image,'base64');if(bytes.length<4||bytes.length>1048576||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes.at(-2)!==255||bytes.at(-1)!==217)return res.status(400).json({error:'Selecciona una imagen JPEG válida.'});
+ return res.status(200).json({profile:await profile(decodeURIComponent(raw.slice('__Host-clyk='.length)),null,false,bytes)});
+ }
  if(b.action==='logout'){cookie(res,'',0);return res.status(200).json({ok:true});}
  if(b.action==='update'){
  const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));
