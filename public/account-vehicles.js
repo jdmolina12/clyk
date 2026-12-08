@@ -1,0 +1,17 @@
+(()=>{const by=id=>document.getElementById(id),form=by('vehicle-form'),list=by('vehicle-list'),status=by('vehicle-status');let editing='',catalog={},busy=false;const labels={hatch:'Hatchback',sedan:'Sedán',coupe:'Coupé',suvA:'SUV compacta',suvB:'SUV grande',pickup:'Pickup',motorcycle:'Moto',atv:'Cuatrimoto',van:'Panel / van',minibus:'Busito',coaster:'Coaster',bus:'Bus',truck:'Camión',other:'Otro'};
+form.elements.year.max=new Date().getFullYear()+1;
+function make(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
+function button(text,fn){const el=make('button',text);el.type='button';el.addEventListener('click',fn);return el;}
+function choices(target,values){target.replaceChildren(...values.map(v=>{const o=document.createElement('option');o.value=v;return o;}));}
+fetch('/web/web-assets/vehicle-index.json').then(r=>r.json()).then(data=>{catalog=data;choices(by('vehicle-brands'),Object.values(data).map(v=>v[0]).filter(v=>typeof v==='string').sort());}).catch(()=>{});
+function models(){const brand=form.elements.brand.value.toLowerCase().replace(/[^a-z0-9]/g,'');const entry=catalog[brand];choices(by('vehicle-models'),Array.isArray(entry?.[2])?entry[2].filter(v=>typeof v==='string'):[]);}
+form.elements.brand.addEventListener('input',models);
+async function request(body){const r=await fetch('/api/account'+(body?'':'?vehicles=1'),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'No se pudo completar la operación.');return d;}
+function open(v){editing=v?.id||'';form.reset();by('vehicle-heading').textContent=v?'Editar vehículo':'Nuevo vehículo';if(v)for(const k of ['brand','model','year','color','plate','vehicle_class','vehicle_use'])form.elements[k].value=v[k]||'';models();form.hidden=false;form.elements.brand.focus();}
+function render(vehicles){list.replaceChildren();if(!vehicles.length){list.append(make('p','Todavía no tienes vehículos registrados.'));return;}for(const v of vehicles){const article=make('article','');article.className='garage-card';article.append(make('h3',v.brand+' '+v.model),make('p',[v.year,v.color,v.plate,labels[v.vehicle_class]].filter(Boolean).join(' · ')));if(v.primary)article.append(make('p','Vehículo principal'));const actions=make('div','');actions.className='garage-actions';actions.append(button('Editar',()=>open(v)));if(!v.primary)actions.append(button('Hacer principal',()=>mutate({action:'vehicles_primary',id:v.id})));actions.append(button('Eliminar',()=>{if(window.confirm('¿Eliminar este vehículo de tu perfil?'))mutate({action:'vehicles_remove',id:v.id});}));article.append(actions);list.append(article);}}
+async function load(){try{render((await request()).vehicles);}catch(e){status.textContent=e.message;}}
+async function mutate(body){if(busy)return;busy=true;const btn=form.querySelector('button[type=submit]');btn.disabled=true;try{await request(body);form.hidden=true;await load();status.textContent='Cambios guardados.';}catch(e){status.textContent=e.message;}finally{busy=false;btn.disabled=false;}}
+by('vehicle-add').addEventListener('click',()=>open());by('vehicle-cancel').addEventListener('click',()=>{form.hidden=true;});
+form.addEventListener('submit',e=>{e.preventDefault();const b=Object.fromEntries(new FormData(form));b.action=editing?'vehicles_update':'vehicles_create';if(editing)b.id=editing;mutate(b);});
+window.addEventListener('clyk:profile-ready',load);if(!by('member').hidden)load();
+})();
