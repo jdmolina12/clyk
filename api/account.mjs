@@ -1,3 +1,4 @@
+import {vehiclesFor} from '../lib/vehicles.mjs';
 import {allowAction,clientIp,validJpeg} from '../lib/account-security.mjs';
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {readRows,appendRows,updateRows,USER_HEADERS} from '../lib/google-sheets.mjs';
@@ -95,6 +96,7 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
+ if(req.query?.vehicles==='1'){const u=await verifiedIdentity(t);return res.status(200).json(await vehiclesFor(u.localId));}
  if(req.query?.photo==='1'){
  const u=await verifiedIdentity(t);
  const rows=await readRows('Users','A1:N1000');if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');
@@ -107,11 +109,12 @@ export default async function handler(req,res){
  if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método no permitido.'});}
  if(!req.headers['content-type']?.startsWith('application/json')||!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
- if(!['login','register','reset_password','verify_email','photo','update','logout'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
+ if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
  const subject=['login','register','reset_password'].includes(b.action)?clean(b.email,254).toLowerCase():'';
- const limit=allowAction(b.action,clientIp(req),subject);
+ const limit=allowAction(b.action.startsWith('vehicles_')?'update':b.action,clientIp(req),subject);
  if(!limit.ok){res.setHeader('Retry-After',String(limit.retryAfter));return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});}
  if(b.action!=='photo'&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(b.action.startsWith('vehicles_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await vehiclesFor(u.localId,b));}
  if(b.action==='reset_password'){
  const email=clean(b.email,254).toLowerCase();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Introduce un correo válido.'});
@@ -159,6 +162,7 @@ export default async function handler(req,res){
  const remember=b.remember===true;sessionCookies(res,auth.idToken,auth.refreshToken,remember,Date.now()+(remember?30*86400000:12*3600000));
  return res.status(200).json({profile:p,verificationSent});
  }catch(e){
+ if(e.vehicleStatus)return res.status(e.vehicleStatus).json({error:e.message});
  if(e.status===401){clearSession(res);return res.status(401).json({error:'Tu sesión expiró. Inicia sesión nuevamente.'});}
  if(e.status===403&&!e.upstream)return res.status(403).json({error:'Acceso no permitido.'});
  if(e.upstream==='TOO_MANY_ATTEMPTS_TRY_LATER'||e.status===429)return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});
