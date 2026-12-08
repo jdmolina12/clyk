@@ -136,16 +136,14 @@ input,select{width:100%;color:var(--ink);min-width:0;min-height:47px;padding:10p
 .business-results:empty{display:none}
 .business-results{display:grid;gap:14px;margin-bottom:22px}
 .business-card{border:1px solid #d9b8f1;background:#faf6fd;border-radius:19px;padding:22px}
-.business-head,.business-identity,.business-contact{display:flex;align-items:center;gap:12px}
+.business-head,.business-identity{display:flex;align-items:center;gap:12px}
 .business-head{justify-content:space-between;flex-wrap:wrap}
 .business-logo{flex:none;background:#fff;border:1px solid #e7dbea;border-radius:16px}
 .business-about h3{font-size:clamp(1.55rem,4vw,2.35rem);margin-bottom:4px}
 .business-about p,.business-info{font-size:.84rem;color:#55465e}
-.business-contact{flex-wrap:wrap}
 .business-info{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;margin-top:12px}
 .business-info a,.business-source{color:#55118e;font-weight:650;text-decoration:underline;text-underline-offset:3px}
-.business-payment{padding:2px 8px;border-radius:6px;background:#eee3fa}
-.business-contact .button{min-height:37px;padding-inline:13px;font-size:.8rem}
+.business-head .button,.business-service-actions .button{min-height:37px;padding-inline:13px;font-size:.8rem}
 .business-tariff{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:start}
 .business-service{flex:1 1 205px;min-width:0;border:1px solid #e7dbea;background:#fff;border-radius:12px;padding:13px}
 .business-service:has(> .business-rates){flex:2 1 355px}
@@ -154,6 +152,7 @@ input,select{width:100%;color:var(--ink);min-width:0;min-height:47px;padding:10p
 .business-rate{display:flex;justify-content:space-between;gap:5px;align-items:baseline;border-bottom:1px solid #eee8f2;padding:4px 0;font-size:.81rem}
 .business-rate dd{margin:0;white-space:nowrap;font-weight:700}
 .business-service .quote{font-size:.79rem;color:#55465e;font-weight:500}
+.business-service-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .business-source{display:inline-block;margin-top:3px;font-size:.73rem}
 .past-offer{margin-top:9px;padding:8px 10px;background:#f6f0fa;border-radius:8px;color:#55465e;font-size:.77rem}
 .past-offer-label{font-weight:750;color:#59118b;margin-bottom:3px}
@@ -226,11 +225,21 @@ body:has(dialog[open]){overflow:hidden}
 .close:hover{background:#eee3fa}
 dialog h2{font-size:clamp(2.05rem,6vw,3.1rem);margin-bottom:14px}
 #booking-summary{padding:13px;background:#f1eaf8;border-radius:9px;margin-bottom:18px;font-size:.92rem}
-#booking-form{display:grid;gap:15px}
+.checkout-step{display:grid;gap:12px}
+.form-error{color:#a01735;font-size:.84rem;font-weight:650;margin-bottom:12px}
+.checkout-total{padding:10px 12px;background:#f1eaf8;border-radius:9px;font-weight:750}
+.text-action{justify-self:start;border:0;background:none;color:#55118e;text-decoration:underline;padding:4px 0;font-size:.85rem}
+.checkout-step button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.account-tools{display:grid;gap:10px;margin-bottom:12px}
+.account-actions{display:flex;flex-wrap:wrap;gap:8px}
+.account-actions .button{min-height:38px;padding-inline:12px}
+.notice-details{margin-block:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#faf6fd}
+.notice-details summary{cursor:pointer;font-size:.84rem;font-weight:750}
+.notice-details p{margin-top:7px}
+@media(max-width:370px){.booking-fields{grid-template-columns:1fr}}
 .booking-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dialog-note{color:var(--muted);font-size:.82rem}
-#booking-form .button-lime:hover{background:#bdf100}
-#booking-error{color:#a01735;font-size:.84rem;font-weight:650}
+.checkout-step .button-lime:hover{background:#bdf100}
 .history-entry{border-bottom:1px solid var(--line);padding:13px 0;font-size:.84rem}
 .history-entry h3{font-size:1.32rem;margin-bottom:5px}
 .history-entry p{color:var(--muted);margin-bottom:7px}

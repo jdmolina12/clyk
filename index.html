@@ -12,7 +12,9 @@
   <script defer src="demo-catalog.js"></script>
   <script defer src="web-copy.js"></script>
   <script defer src="web-businesses.js"></script>
+  <script defer src="web-vehicles.js"></script>
   <script defer src="web.js"></script>
+  <script defer src="web-checkout.js"></script>
 </head>
 <body>
   <a class="skip" href="#main"><span data-copy="skip">Saltar al contenido</span></a>
@@ -33,7 +35,7 @@
             <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
           </div>
         </details>
-        <button class="request-link" type="button" data-open-requests><span aria-hidden="true">↗</span> <span data-copy="myRequests">Mis solicitudes</span> <span class="request-count" hidden></span></button>
+        <button class="request-link" type="button" data-open-requests><span aria-hidden="true">↗</span> <span data-copy="myRequests">Mis reservas</span> <span class="request-count" hidden></span></button>
         <svg class="glass-definition" aria-hidden="true" width="0" height="0" focusable="false">
           <defs><clipPath id="mast-glass-shape"></clipPath></defs>
         </svg>
@@ -99,7 +101,7 @@
         <ol class="road">
           <li class="road-step"><span class="marker">01</span><div><h3 data-copy="pickArea">Encuentra tu zona.</h3><p data-copy="browseArea">Usa tu ubicación o busca por provincia, categoría, ciudad o comercio.</p></div></li>
           <li class="road-step"><span class="marker">02</span><div><h3><span data-copy="compare">Compara opciones.</span></h3><p><span data-copy="compareIntro">Revisa qué incluye el servicio, cuánto tarda y su precio de referencia.</span></p></div></li>
-          <li class="road-step"><span class="marker">03</span><div><h3><span data-copy="schedule">Escoge tu horario.</span></h3><p><span data-copy="scheduleIntro">Selecciona tu vehículo, una fecha y la hora. Consulta o cancela en Mis solicitudes.</span></p></div></li>
+          <li class="road-step"><span class="marker">03</span><div><h3><span data-copy="schedule">Reserva y paga en Clyk.</span></h3><p><span data-copy="scheduleIntro">Registra tu carro, revisa su tarifa y elige la hora. Guarda tu reserva en Mis reservas.</span></p></div></li>
         </ol>
         <a class="button button-lime" href="#servicios"><span data-copy="searchLabel">Buscar un servicio</span> <span aria-hidden="true">↗</span></a>
       </div>
@@ -129,8 +131,8 @@
         <details><summary data-copy="aboutQuestion">¿Qué es Clyk?</summary><p data-copy="aboutAnswer">Clyk es una app que te ayuda a encontrar lavados, talleres y otros servicios para tu carro cerca de ti. Puedes comparar precios y duración, y elegir cuándo te conviene llevarlo.</p></details>
         <details><summary data-copy="locationQuestion">¿Cómo se usa mi ubicación?</summary><p data-copy="locationAnswer">Si das permiso, Clyk busca dentro de 20 km en línea recta. Calculamos la distancia a la sucursal, o al centro de la zona cuando no contamos con su ubicación exacta. Tu ubicación se usa en esta página sin guardarla ni enviarla.</p></details>
         <details><summary><span data-copy="servicesQuestion">¿Qué servicios puedo encontrar?</span></summary><p><span data-copy="servicesAnswer">Lavados, detailing, llantas, baterías, aceite, mecánica, frenos y chapistería. Las categorías disponibles varían por provincia.</span></p></details>
-        <details><summary><span data-copy="demoQuestion">¿Se confirma una cita de verdad?</span></summary><p><span data-copy="demoAnswer">Esta versión es un borrador interactivo. Los precios y horarios son de ejemplo y tus solicitudes se guardan en este navegador. Clyk no cobra ni avisa a los comercios.</span></p></details>
-        <details><summary><span data-copy="accountQuestion">¿Necesito una cuenta?</span></summary><p><span data-copy="accountAnswer">Puedes explorar y enviar una solicitud de prueba sin registrarte. Utiliza Mis solicitudes para verla o cancelarla en el mismo navegador.</span></p></details>
+        <details><summary><span data-copy="demoQuestion">¿Se confirma una cita de verdad?</span></summary><p><span data-copy="demoAnswer">El pago y el horario se simulan. Verás cómo quedaría la reserva y el aviso al comercio. El demo guarda esos datos en este navegador.</span></p></details>
+        <details><summary><span data-copy="accountQuestion">¿Necesito una cuenta?</span></summary><p><span data-copy="accountAnswer">Puedes explorar los servicios sin cuenta. Para comprar o reservar, crea un perfil de prueba y registra tu vehículo.</span></p></details>
         <details><summary><span data-copy="appQuestion">¿Puedo seguir probando la versión de la app?</span></summary><p><span data-copy="appBefore">Sí. La</span> <a href="app.html"><span data-copy="appLink">versión para aplicación</span></a> <span data-copy="appAfter">sigue disponible con sus pantallas de perfil, garaje y ofertas de prueba.</span></p></details>
       </div>
     </section>
@@ -151,23 +153,53 @@
   </footer>
 
   <dialog id="booking" aria-labelledby="booking-title">
-    <div class="dialog-head"><p class="overline"><span data-copy="demoRequest">Solicitud de prueba</span></p><button type="button" class="close" data-close aria-label="Cerrar" data-copy-aria-label="close">×</button></div>
-    <h2 id="booking-title"><span data-copy="bookTitle">Agenda tu visita.</span></h2>
-    <p id="booking-summary"></p>
-    <form id="booking-form">
-      <label><span data-copy="vehicle">Vehículo</span><select id="vehicle" name="vehiculo" required></select></label>
+    <div class="dialog-head"><p class="overline" data-copy="demoCheckout">Compra de prueba</p><button type="button" class="close" data-close aria-label="Cerrar" data-copy-aria-label="close">×</button></div>
+    <h2 id="booking-title" tabindex="-1"></h2>
+    <p id="booking-summary" hidden></p>
+    <p id="checkout-error" class="form-error" role="alert" hidden></p>
+
+    <form id="profile-form" class="checkout-step" hidden>
+      <label><span data-copy="profileName">Nombre</span><input id="profile-name" maxlength="80" required></label>
+      <label><span data-copy="profileEmail">Correo electrónico</span><input id="profile-email" type="email" maxlength="120" required></label>
+      <p class="dialog-note" data-copy="profileNote">Usa datos ficticios. El perfil de prueba se guarda en este navegador.</p>
+      <button type="submit" class="button button-lime" data-copy="saveProfile">Guardar perfil y continuar</button>
+    </form>
+
+    <form id="garage-form" class="checkout-step" hidden>
       <div class="booking-fields">
-        <label><span data-copy="date">Fecha</span><input id="date" type="date" name="fecha" required></label>
-        <label><span data-copy="time">Horario</span><select id="time" name="hora" required><option value="09:00">9:00 a. m.</option><option value="11:00">11:00 a. m.</option><option value="14:00">2:00 p. m.</option><option value="16:00">4:00 p. m.</option></select></label>
+        <label><span data-copy="carMake">Marca</span><input id="car-make" placeholder="Mazda" maxlength="45" required></label>
+        <label><span data-copy="carModel">Modelo</span><input id="car-model" placeholder="CX-30" maxlength="65" required></label>
+        <label><span data-copy="carColor">Color</span><input id="car-color" maxlength="35" required></label>
+        <label><span data-copy="carPlate">Placa</span><input id="car-plate" maxlength="15" required></label>
       </div>
-      <p class="dialog-note"><span data-copy="bookNote">La solicitud se guardará en este navegador. No habrá cargo ni aviso al comercio.</span></p>
-      <p id="booking-error" role="alert" hidden></p>
-      <button class="button button-lime" type="submit"><span data-copy="saveRequest">Guardar solicitud</span> <span aria-hidden="true">↗</span></button>
+      <div class="booking-fields">
+        <label><span data-copy="carUse">Uso del vehículo</span><select id="car-use" required>
+          <option value="personal" data-copy="personalUse">Personal</option>
+          <option value="transport" data-copy="transportUse">Transporte</option>
+        </select></label>
+        <label id="transport-field" hidden><span data-copy="transportType">Tipo de transporte</span><select id="car-transport"></select></label>
+      </div>
+      <label><span data-copy="carClass">Clase para el servicio</span><select id="car-class" required></select></label>
+      <p id="class-hint" class="dialog-note" role="status"></p>
+      <button type="submit" class="button button-lime" data-copy="saveCar">Guardar vehículo</button>
+    </form>
+
+    <form id="booking-form" class="checkout-step" hidden>
+      <label><span data-copy="vehicle">Vehículo</span><select id="vehicle" required></select></label>
+      <button type="button" class="text-action" data-add-car data-copy="addCar">Agregar otro vehículo</button>
+      <div class="booking-fields">
+        <label><span data-copy="date">Fecha</span><input id="date" type="date" required></label>
+        <label><span data-copy="time">Horario</span><select id="time" required></select></label>
+      </div>
+      <p id="booking-total" class="checkout-total" role="status"></p>
+      <p class="dialog-note" data-copy="checkoutNote">El pago y la disponibilidad son de prueba. No ingreses datos de tarjeta.</p>
+      <button id="pay-booking" class="button button-lime" type="submit" data-copy="saveRequest">Simular pago y reservar</button>
     </form>
   </dialog>
   <dialog id="requests" aria-labelledby="requests-title">
-    <div class="dialog-head"><p class="overline"><span data-copy="savedHere">Guardadas en este navegador</span></p><button type="button" class="close" data-close aria-label="Cerrar" data-copy-aria-label="close">×</button></div>
-    <h2 id="requests-title"><span data-copy="requestsTitle">Mis solicitudes.</span></h2>
+    <div class="dialog-head"><p class="overline" data-copy="savedHere">Guardadas en este navegador</p><button type="button" class="close" data-close aria-label="Cerrar" data-copy-aria-label="close">×</button></div>
+    <h2 id="requests-title" data-copy="requestsTitle">Mis reservas.</h2>
+    <div class="account-tools" id="account-tools"></div>
     <div id="request-history"></div>
   </dialog>
   <p class="toast" id="toast" role="status" aria-live="polite"></p>

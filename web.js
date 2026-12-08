@@ -6,13 +6,6 @@ const search = byId('search');
 const filters = byId('filters');
 const results = byId('results');
 const showMore = byId('show-more');
-const booking = byId('booking');
-const requests = byId('requests');
-const vehicle = byId('vehicle');
-const date = byId('date');
-const time = byId('time');
-const bookingError = byId('booking-error');
-const storageKey = 'clyk.web.draft.requests';
 const pageSize = 6;
 const languageKey = 'clyk.web.language';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -37,7 +30,6 @@ const say = (spanish, english) => language === 'en' ? english : spanish;
 const numberLocale = () => say('es-PA', 'en-US');
 const money = price => new Intl.NumberFormat(numberLocale(), {style: 'currency', currency: 'USD'}).format(price);
 const serviceCopy = service => language === 'en' ? englishServices[service.id] : [service.name, service.title, service.detail];
-const vehicleName = name => language === 'en' ? englishVehicles[name] ?? name : name;
 const panamaDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'America/Panama', year: 'numeric', month: '2-digit', day: '2-digit',
 });
@@ -49,7 +41,6 @@ const categories = [{id: 'all', name: 'Todos'}, ...serviceTypes];
 
 let category = 'all';
 let limit = pageSize;
-let chosen;
 let toastTimer;
 let nearbyDistances;
 let locationMessage = null;
@@ -138,10 +129,10 @@ function serviceCard(service) {
   const card = make('article', 'service-card');
   const top = make('div', 'service-top');
   const bottom = make('div', 'service-end');
-  const action = make('button', 'button button-outline', say('Elegir servicio ↗', 'Choose service ↗'));
+  const action = make('button', 'button button-outline', say('Reservar ↗', 'Book ↗'));
   action.type = 'button';
   action.dataset.service = service.key;
-  action.setAttribute('aria-label', say('Elegir ' + title + ' en ', 'Choose ' + title + ' at ') + service.shop);
+  action.setAttribute('aria-label', say('Reservar ' + title + ' en ', 'Book ' + title + ' at ') + service.shop);
   top.append(make('span', 'service-category', name), make('span', 'service-time', service.minutes + ' min'));
   bottom.append(make('span', 'service-price', money(service.price)), action);
   const shop = make('p', 'service-shop', service.shop + ' · ' + service.town);
@@ -163,7 +154,7 @@ function businessLink(label, href, className = '') {
 
 function businessRates(items) {
   const rates = make('dl', 'business-rates');
-  const quote = say('Consultar precio', 'Ask for price');
+  const quote = say('Tarifa por confirmar', 'Price pending');
   for (const {label, amount} of items) {
     const row = make('div', 'business-rate');
     row.append(
@@ -196,19 +187,10 @@ function businessCard(business, services) {
   }
   identity.append(logo, about);
 
-  const contact = make('div', 'business-contact');
-  contact.append(
-    businessLink(say('Llamar ', 'Call ') + business.phoneLabel, 'tel:' + business.phone, 'button button-dark'),
-    businessLink(say('Ver en Maps ↗', 'View on Maps ↗'), business.maps, 'button button-outline'),
-  );
-  head.append(identity, contact);
+  head.append(identity, businessLink(say('Ver en Maps ↗', 'View on Maps ↗'), business.maps, 'button button-outline'));
 
   const information = make('p', 'business-info');
-  information.append(
-    make('span', '', say(...business.hours) + ' · '),
-    businessLink('Instagram', business.instagram),
-    make('span', 'business-payment', say(...business.payment)),
-  );
+  information.append(make('span', '', say(...business.hours)));
   card.append(head, information);
 
   const tariff = make('div', 'business-tariff');
@@ -218,7 +200,7 @@ function businessCard(business, services) {
     if (service.rates.length) {
       group.append(businessRates(service.rates));
     } else {
-      group.append(make('p', 'quote', say('Consultar precio', 'Ask for price')));
+      group.append(make('p', 'quote', say('Tarifa por confirmar', 'Price pending')));
     }
     if (service.pastOffer) {
       const archive = make('div', 'past-offer');
@@ -233,7 +215,16 @@ function businessCard(business, services) {
     let sourceLabel = say('Ver el servicio ↗', 'View the service ↗');
     if (service.rates.length) sourceLabel = say('Ver tarifas publicadas ↗', 'View published rates ↗');
     if (service.pastOffer) sourceLabel = say('Ver promoción publicada ↗', 'View original offer ↗');
-    group.append(businessLink(sourceLabel, service.source, 'business-source'));
+    const actions = make('div', 'business-service-actions');
+    if (service.rates.some(rate => rate.amount !== null)) {
+      const order = make('button', 'button button-lime', say('Reservar y pagar', 'Book and pay'));
+      order.type = 'button';
+      order.dataset.business = business.id;
+      order.dataset.offer = service.id;
+      actions.append(order);
+    }
+    actions.append(businessLink(sourceLabel, service.source, 'business-source'));
+    group.append(actions);
     tariff.append(group);
   }
   card.append(tariff);
@@ -303,24 +294,6 @@ function applyFilters() {
   renderResults();
 }
 
-function readRequests() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveRequests(entries) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(entries));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function showToast(text) {
   const toast = byId('toast');
   toast.textContent = text;
@@ -329,45 +302,9 @@ function showToast(text) {
   toastTimer = setTimeout(() => { toast.classList.remove('visible'); toast.textContent = ''; }, 4000);
 }
 
-function renderRequests() {
-  const entries = readRequests().filter(entry => entry && serviceByKey.has(entry.service));
-  const current = entries.filter(entry => !entry.cancelled).length;
-  for (const counter of document.querySelectorAll('.request-count')) {
-    counter.hidden = !current;
-    counter.textContent = current;
-  }
-
-  const history = byId('request-history');
-  if (!entries.length) {
-    history.replaceChildren(make('p', 'dialog-note', say('Todavía no tienes solicitudes. Elige un servicio para probar cómo se agenda una visita.', 'You do not have any requests yet. Choose a service to try scheduling a visit.')));
-    return;
-  }
-  history.replaceChildren(...entries.map(entry => {
-    const service = serviceByKey.get(entry.service);
-    const card = make('article', 'history-entry');
-    const stamp = new Date(entry.date + 'T12:00:00-05:00');
-    const [, title] = serviceCopy(service);
-    card.append(
-      make('h3', '', title),
-      make('p', '', service.shop + ' · ' + vehicleName(entry.vehicle)),
-      make('p', '', formatDate(stamp) + ' · ' + entry.time + ' · ' + money(service.price)),
-      make('p', '', entry.cancelled ? say('Cancelada', 'Canceled') : say('Guardada como prueba', 'Saved as a demo')),
-    );
-    if (!entry.cancelled) {
-      const cancel = make('button', '', say('Cancelar solicitud', 'Cancel request'));
-      cancel.type = 'button';
-      cancel.dataset.cancel = entry.id;
-      cancel.setAttribute('aria-label', say('Cancelar solicitud de ' + title + ' del ', 'Cancel ' + title + ' request for ') + formatDate(stamp) + say(' a las ', ' at ') + entry.time);
-      card.append(cancel);
-    }
-    return card;
-  }));
-}
-
 options(province, provinces);
 const requestedProvince = new URLSearchParams(location.search).get('provincia');
 province.value = provinces.includes(requestedProvince) ? requestedProvince : 'Panamá';
-options(vehicle, vehicleTypes);
 filters.append(...categories.map(item => {
   const button = make('button', 'filter', item.name);
   button.type = 'button';
@@ -397,82 +334,15 @@ showMore.addEventListener('click', () => {
 });
 
 results.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  if ('reset' in button.dataset) {
-    category = 'all';
-    search.value = '';
-    applyFilters();
-    search.focus();
-    return;
-  }
-  chosen = serviceByKey.get(button.dataset.service);
-  if (!chosen) return;
-  bookingError.hidden = true;
-  byId('booking-form').reset();
-  date.min = panamaDate.format(new Date());
-  date.value = panamaDate.format(new Date(Date.now() + 86400000));
-  byId('booking-summary').textContent = [
-    serviceCopy(chosen)[1], chosen.shop, chosen.province, money(chosen.price),
-  ].join(' · ');
-  booking.showModal();
+  if (!event.target.closest('[data-reset]')) return;
+  category = 'all';
+  search.value = '';
+  applyFilters();
+  search.focus();
 });
-
-function showBookingError(message) {
-  bookingError.textContent = message;
-  bookingError.hidden = false;
-}
-
-byId('booking-form').addEventListener('submit', event => {
-  event.preventDefault();
-  if (!chosen) return;
-  if (new Date(date.value + 'T' + time.value + ':00-05:00') <= new Date()) {
-    showBookingError(say('Selecciona una fecha y hora futuras.', 'Choose a future date and time.'));
-    return;
-  }
-  const entries = readRequests();
-  if (entries.some(entry => entry && !entry.cancelled && entry.service === chosen.key && entry.date === date.value && entry.time === time.value)) {
-    showBookingError(say('Ya tienes una solicitud guardada para este servicio y horario.', 'You already have a request for this service and time.'));
-    return;
-  }
-  const entry = {
-    id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
-    service: chosen.key, vehicle: vehicle.value, date: date.value, time: time.value, cancelled: false,
-  };
-  if (!saveRequests([entry, ...entries])) {
-    showBookingError(say('Este navegador no pudo guardar la solicitud.', 'This browser could not save the request.'));
-    return;
-  }
-  booking.close();
-  renderRequests();
-  requests.showModal();
-});
-
-requests.addEventListener('click', event => {
-  const id = event.target.closest('[data-cancel]')?.dataset.cancel;
-  if (!id) return;
-  const entries = readRequests();
-  if (saveRequests(entries.map(entry => entry?.id === id ? {...entry, cancelled: true} : entry))) {
-    renderRequests();
-    requests.querySelector('[data-close]').focus();
-    showToast(say('Solicitud cancelada.', 'Request canceled.'));
-  } else {
-    showToast(say('El navegador no pudo cancelar la solicitud.', 'The browser could not cancel the request.'));
-  }
-});
-
-for (const button of document.querySelectorAll('[data-open-requests]')) {
-  button.addEventListener('click', () => {
-    renderRequests();
-    requests.showModal();
-  });
-}
 for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
-window.addEventListener('storage', event => {
-  if (event.key === storageKey || event.key === null) renderRequests();
-});
 
 const headline = byId('hero-title');
 const typeLines = [...headline.querySelectorAll('.type-text')];
@@ -530,15 +400,10 @@ function renderLanguage(animate = false) {
     button.textContent = button.dataset.category === 'all'
       ? say('Todos', 'All') : serviceCopy(serviceTypes.find(service => service.id === button.dataset.category))[0];
   }
-  for (const option of vehicle.options) option.textContent = vehicleName(option.value);
-  for (const option of time.options) {
-    const stamp = new Date('2026-01-01T' + option.value + ':00-05:00');
-    option.textContent = new Intl.DateTimeFormat(numberLocale(), {hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Panama'}).format(stamp);
-  }
   renderHeadline(animate);
   renderLocation();
   renderResults();
-  renderRequests();
+  document.dispatchEvent(new Event('clyk:language'));
 }
 for (const button of languageOptions) {
   button.addEventListener('click', () => {
