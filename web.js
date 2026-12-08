@@ -45,71 +45,59 @@ let toastTimer;
 let nearbyDistances;
 let locationMessage = null;
 let locationRequest = 0;
-const radiusKm = 20;
+let requestingLocation = false;
 const locateButtons = [...document.querySelectorAll('[data-locate]')];
 const manualLocation = byId('manual-location');
+const geoMessages = {
+  pending: ['Esperando tu ubicación…', 'Waiting for your location…'],
+  unavailable: ['La ubicación no está disponible. Puedes elegir una provincia.', 'Location is unavailable. You can choose a province.'],
+  imprecise: ['La ubicación es demasiado imprecisa. Puedes elegir una provincia.', 'Your location is too imprecise. You can choose a province.'],
+  denied: ['El navegador no dio acceso a tu ubicación. Puedes elegir una provincia o revisar los permisos.', 'Your browser did not allow location access. Choose a province or check your permissions.'],
+  failed: ['No pudimos obtener tu ubicación. Intenta de nuevo o elige una provincia.', 'We could not get your location. Try again or choose a province.'],
+  nearby: ['Mostrando opciones a un máximo de 20 km en línea recta.', 'Showing options within 20 km as the crow flies.'],
+  manual: ['Elige una provincia para ver sus servicios.', 'Choose a province to see its services.'],
+};
 
 function renderLocation() {
-  if (locationMessage) byId('location-status').textContent = say(...locationMessage);
+  if (locationMessage) byId('location-status').textContent = say(...geoMessages[locationMessage]);
   province.disabled = Boolean(nearbyDistances);
-  manualLocation.hidden = !nearbyDistances;
+  manualLocation.hidden = !(requestingLocation || nearbyDistances);
+  for (const button of locateButtons) button.disabled = requestingLocation;
 }
 
-function distanceKm(latitude, longitude, center) {
-  const radians = Math.PI / 180;
-  const latDelta = (latitude - center[0]) * radians / 2;
-  const lonDelta = (longitude - center[1]) * radians / 2;
-  const chord = Math.sin(latDelta) ** 2 + Math.cos(latitude * radians) * Math.cos(center[0] * radians) * Math.sin(lonDelta) ** 2;
-  return 12742 * Math.asin(Math.sqrt(Math.min(1, chord)));
-}
-
-function finishLocation(message) {
-  locationMessage = message;
-  for (const button of locateButtons) button.disabled = false;
+function finishLocation(status) {
+  requestingLocation = false;
+  locationMessage = status;
   renderLocation();
   applyFilters();
 }
 
-function requestLocation() {
-  byId('servicios').scrollIntoView();
-  if (!navigator.geolocation || !isSecureContext) {
-    finishLocation(['La ubicación no está disponible. Puedes elegir una provincia.', 'Location is unavailable. You can choose a province.']);
-    return;
-  }
+async function requestLocation({scroll = false} = {}) {
+  if (requestingLocation) return;
+  if (scroll) byId('servicios').scrollIntoView();
   const request = ++locationRequest;
-  for (const button of locateButtons) button.disabled = true;
-  locationMessage = ['Esperando tu ubicación…', 'Waiting for your location…'];
+  requestingLocation = true;
+  locationMessage = 'pending';
   renderLocation();
-  navigator.geolocation.getCurrentPosition(({coords}) => {
-    if (request !== locationRequest) return;
-    if (coords.accuracy > radiusKm * 1000) {
-      finishLocation(['La ubicación es demasiado imprecisa. Puedes elegir una provincia.', 'Your location is too imprecise. You can choose a province.']);
-      return;
-    }
-    const latitude = Math.round(coords.latitude * 100) / 100;
-    const longitude = Math.round(coords.longitude * 100) / 100;
-    nearbyDistances = new Map();
-    const locations = [
-      ...Object.entries(catalogAreaCenters),
-      ...localBusinesses.map(business => [business.id, business.coordinates]),
-    ];
-    for (const [key, center] of locations) {
-      const distance = distanceKm(latitude, longitude, center);
-      if (distance <= radiusKm) nearbyDistances.set(key, distance);
-    }
-    finishLocation(['Mostrando opciones a un máximo de 20 km en línea recta.', 'Showing options within 20 km as the crow flies.']);
-  }, error => {
-    if (request !== locationRequest) return;
-    finishLocation(error.code === 1
-      ? ['El navegador no dio acceso a tu ubicación. Puedes elegir una provincia.', 'Your browser did not allow location access. You can choose a province.']
-      : ['No pudimos obtener tu ubicación. Intenta de nuevo o elige una provincia.', 'We could not get your location. Try again or choose a province.']);
-  }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 0});
+  const location = await readCatalogLocation();
+  if (request !== locationRequest) return;
+
+  nearbyDistances = location.status === 'nearby' ? nearbyCatalogDistances(location, [
+    ...Object.entries(catalogAreaCenters),
+    ...localBusinesses.map(business => [business.id, business.coordinates]),
+  ]) : undefined;
+  finishLocation(location.status);
 }
-for (const button of locateButtons) button.addEventListener('click', requestLocation);
-manualLocation.addEventListener('click', () => {
+
+function useProvince() {
   locationRequest += 1;
   nearbyDistances = undefined;
-  finishLocation(['Elige una provincia para ver sus servicios.', 'Choose a province to see its services.']);
+  finishLocation('manual');
+}
+
+for (const button of locateButtons) button.addEventListener('click', () => requestLocation({scroll: true}));
+manualLocation.addEventListener('click', () => {
+  useProvince();
   province.focus();
 });
 
@@ -324,7 +312,7 @@ search.form.addEventListener('submit', event => {
   applyFilters();
   byId('results-status').scrollIntoView({block: 'nearest'});
 });
-province.addEventListener('change', applyFilters);
+province.addEventListener('change', useProvince);
 search.addEventListener('input', applyFilters);
 showMore.addEventListener('click', () => {
   const oldLimit = limit;
@@ -551,3 +539,6 @@ gallery.addEventListener('keydown', event => {
   event.preventDefault();
   showImage(galleryIndex() + (event.key === 'ArrowLeft' ? -1 : 1));
 });
+
+// Shared merchant links open the province the visitor selected in that link.
+if (!provinces.includes(requestedProvince)) requestLocation();

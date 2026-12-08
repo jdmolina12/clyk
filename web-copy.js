@@ -113,22 +113,3 @@ const englishServices = {
   brakes: ['Brakes', 'Brake inspection', 'Brake system inspection.'],
   paint: ['Bodywork', 'Bodywork assessment', 'Dent and paint inspection.'],
 };
-
-// Approximate area centers for the existing demo catalog, not merchant addresses.
-const catalogAreaCenters = {
-  'Changuinola': [9.456, -82.518],
-  'David': [8.429, -82.427],
-  'Penonomé': [8.525, -80.347],
-  'Aguadulce': [8.243, -80.540],
-  'Colón': [9.357, -79.904],
-  'Cuatro Altos': [9.352, -79.895],
-  'Metetí': [8.503, -77.966],
-  'Chitré': [7.962, -80.428],
-  'Las Tablas': [7.766, -80.277],
-  'Los Santos': [7.938, -80.412],
-  'Ciudad de Panamá': [8.983, -79.519],
-  'La Chorrera': [8.881, -79.784],
-  'Costa Verde': [8.900, -79.751],
-  'Guadalupe': [8.853, -79.814],
-  'Santiago': [8.095, -80.951],
-};
