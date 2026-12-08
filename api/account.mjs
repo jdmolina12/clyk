@@ -1,3 +1,4 @@
+import {createHmac,timingSafeEqual} from 'node:crypto';
 import {readRows,appendRows,updateRows,USER_HEADERS} from '../lib/google-sheets.mjs';
 import {uploadProfilePhoto,readProfilePhoto} from '../lib/google-drive.mjs';
 const env=process.env;
@@ -17,30 +18,42 @@ function readCookie(req,name){
  const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='));
  return raw?decodeURIComponent(raw.slice(name.length+1)):'';
 }
+function sessionSignature(refresh,deadline,remember){
+ const key=JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON||'{}').private_key;
+ if(!key)throw new Error('Missing session signing configuration');
+ return createHmac('sha256',key).update('clyk-session-v1\0'+refresh+'\0'+deadline+'\0'+(remember?'1':'0')).digest('hex');
+}
 function sessionCookies(res,idToken,refreshToken,remember,deadline){
  const remaining=Math.max(0,Math.floor((deadline-Date.now())/1000));
  const attributes='; Path=/; Secure; HttpOnly; SameSite=Strict';
- const cookies=['__Host-clyk='+encodeURIComponent(idToken)+attributes+'; Max-Age='+Math.min(3500,remaining),refreshName+'='+encodeURIComponent(refreshToken)+attributes+(remember?'; Max-Age='+remaining:'')];
+ const cookies=['__Host-clyk='+encodeURIComponent(idToken)+attributes+(remember?'; Max-Age='+Math.min(3500,remaining):''),refreshName+'='+encodeURIComponent(refreshToken)+attributes+(remember?'; Max-Age='+remaining:'')];
  // Keep an absolute session deadline, bound to the browser cookie lifetime.
  cookies.push('__Host-clyk-deadline='+String(deadline)+attributes+(remember?'; Max-Age='+remaining:''));
  cookies.push('__Host-clyk-remember='+(remember?'1':'0')+attributes+(remember?'; Max-Age='+remaining:''));
+ cookies.push('__Host-clyk-signature='+sessionSignature(refreshToken,deadline,remember)+attributes+(remember?'; Max-Age='+remaining:''));
  res.setHeader('Set-Cookie',cookies);
 }
 function clearSession(res){
- res.setHeader('Set-Cookie',['__Host-clyk',refreshName,'__Host-clyk-deadline','__Host-clyk-remember'].map(n=>n+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'));
+ res.setHeader('Set-Cookie',['__Host-clyk',refreshName,'__Host-clyk-deadline','__Host-clyk-remember','__Host-clyk-signature'].map(n=>n+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'));
 }
 async function sessionToken(req,res){
  const current=readCookie(req,'__Host-clyk');
  const refresh=readCookie(req,refreshName);
  const deadline=Number(readCookie(req,'__Host-clyk-deadline'));
- if(refresh&&(!Number.isSafeInteger(deadline)||deadline<=Date.now()||deadline>Date.now()+30*86400000)){clearSession(res);return '';}
- if(current)return current;
+ const remember=readCookie(req,'__Host-clyk-remember')==='1';
+ if(refresh){
+ const sig=readCookie(req,'__Host-clyk-signature');
+ if(!Number.isSafeInteger(deadline)||deadline<=Date.now()||deadline>Date.now()+30*86400000||!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(sessionSignature(refresh,deadline,remember),'hex'))){clearSession(res);return '';}
+ }
+ if(current){
+ try{const claims=JSON.parse(Buffer.from(current.split('.')[1],'base64url').toString());if(Number(claims.exp)*1000>Date.now()+60000)return current;}catch{}
+ }
  if(!refresh)return '';
  try{
  const result=await json('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh})});
  if(!result.id_token||!result.refresh_token)throw new Error('refresh response');
  // Non-persistent sessions have a maximum 12-hour deadline.
- sessionCookies(res,result.id_token,result.refresh_token,readCookie(req,'__Host-clyk-remember')==='1',deadline);
+ sessionCookies(res,result.id_token,result.refresh_token,remember,deadline);
  return result.id_token;
  }catch(e){if(e.status===400||e.status===401||e.status===403){clearSession(res);return '';}throw e;}
 }
@@ -133,6 +146,7 @@ export default async function handler(req,res){
  }catch(e){
  if(e.upstream==='TOO_MANY_ATTEMPTS_TRY_LATER'||e.status===429)return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});
  const bad=['EMAIL_EXISTS','INVALID_LOGIN_CREDENTIALS','EMAIL_NOT_FOUND','INVALID_PASSWORD','USER_DISABLED','INVALID_ID_TOKEN','TOKEN_EXPIRED'];
+ if(['INVALID_ID_TOKEN','TOKEN_EXPIRED','USER_DISABLED'].includes(e.upstream)){clearSession(res);return res.status(401).json({error:'Tu sesión expiró. Inicia sesión nuevamente.'});}
  if(bad.includes(e.upstream))return res.status(req.method==='GET'?401:400).json({error:'No se pudo acceder. Verifica los datos o intenta iniciar sesión.'});
  return res.status(503).json({error:'No pudimos completar la operación. Si estabas creando una cuenta, intenta iniciar sesión antes de repetir el registro.'});
  }
