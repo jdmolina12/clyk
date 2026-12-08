@@ -1,3 +1,4 @@
+import {createHmac,timingSafeEqual} from 'node:crypto';
 import {readRows,appendRows,updateRows,USER_HEADERS} from '../lib/google-sheets.mjs';
 import {uploadProfilePhoto,readProfilePhoto} from '../lib/google-drive.mjs';
 const env=process.env;
@@ -12,8 +13,49 @@ async function firebase(action,data){
  return json('https://identitytoolkit.googleapis.com/v1/accounts:'+action+'?key='+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 }
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
-function cookie(res,token,maxAge=3500){
- res.setHeader('Set-Cookie','__Host-clyk='+encodeURIComponent(token)+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+maxAge);
+const refreshName='__Host-clyk-refresh';
+function readCookie(req,name){
+ const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='));
+ return raw?decodeURIComponent(raw.slice(name.length+1)):'';
+}
+function sessionSignature(refresh,deadline,remember){
+ const key=JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON||'{}').private_key;
+ if(!key)throw new Error('Missing session signing configuration');
+ return createHmac('sha256',key).update('clyk-session-v1\0'+refresh+'\0'+deadline+'\0'+(remember?'1':'0')).digest('hex');
+}
+function sessionCookies(res,idToken,refreshToken,remember,deadline){
+ const remaining=Math.max(0,Math.floor((deadline-Date.now())/1000));
+ const attributes='; Path=/; Secure; HttpOnly; SameSite=Strict';
+ const cookies=['__Host-clyk='+encodeURIComponent(idToken)+attributes+(remember?'; Max-Age='+Math.min(3500,remaining):''),refreshName+'='+encodeURIComponent(refreshToken)+attributes+(remember?'; Max-Age='+remaining:'')];
+ // Keep an absolute session deadline, bound to the browser cookie lifetime.
+ cookies.push('__Host-clyk-deadline='+String(deadline)+attributes+(remember?'; Max-Age='+remaining:''));
+ cookies.push('__Host-clyk-remember='+(remember?'1':'0')+attributes+(remember?'; Max-Age='+remaining:''));
+ cookies.push('__Host-clyk-signature='+sessionSignature(refreshToken,deadline,remember)+attributes+(remember?'; Max-Age='+remaining:''));
+ res.setHeader('Set-Cookie',cookies);
+}
+function clearSession(res){
+ res.setHeader('Set-Cookie',['__Host-clyk',refreshName,'__Host-clyk-deadline','__Host-clyk-remember','__Host-clyk-signature'].map(n=>n+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'));
+}
+async function sessionToken(req,res){
+ const current=readCookie(req,'__Host-clyk');
+ const refresh=readCookie(req,refreshName);
+ const deadline=Number(readCookie(req,'__Host-clyk-deadline'));
+ const remember=readCookie(req,'__Host-clyk-remember')==='1';
+ if(refresh){
+ const sig=readCookie(req,'__Host-clyk-signature');
+ if(!Number.isSafeInteger(deadline)||deadline<=Date.now()||deadline>Date.now()+30*86400000||!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(sessionSignature(refresh,deadline,remember),'hex'))){clearSession(res);return '';}
+ }
+ if(current){
+ try{const claims=JSON.parse(Buffer.from(current.split('.')[1],'base64url').toString());if(Number(claims.exp)*1000>Date.now()+60000)return current;}catch{}
+ }
+ if(!refresh)return '';
+ try{
+ const result=await json('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh})});
+ if(!result.id_token||!result.refresh_token)throw new Error('refresh response');
+ // Non-persistent sessions have a maximum 12-hour deadline.
+ sessionCookies(res,result.id_token,result.refresh_token,remember,deadline);
+ return result.id_token;
+ }catch(e){if(e.status===400||e.status===401||e.status===403){clearSession(res);return '';}throw e;}
 }
 async function profile(idToken,fields,edit=false,photo=null){
  const u=(await firebase('lookup',{idToken})).users?.[0];
@@ -40,9 +82,8 @@ export default async function handler(req,res){
  const origin=env.CLYK_PUBLIC_ORIGIN||'https://clyk-sigma.vercel.app';
  if(req.method==='POST'&&req.headers.origin!==origin)return res.status(403).json({error:'Solicitud no permitida.'});
  if(req.method==='GET'){
- const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));
- if(!raw)return res.status(401).json({error:'Inicia sesión.'});
- const t=decodeURIComponent(raw.slice('__Host-clyk='.length));
+ const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
+ const t=session;
  if(req.query?.photo==='1'){
  const u=(await firebase('lookup',{idToken:t})).users?.[0];if(!u?.localId||u.disabled)return res.status(401).end();
  const rows=await readRows('Users','A1:N1000');if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');
@@ -65,27 +106,25 @@ export default async function handler(req,res){
  return res.status(200).json({ok:true});
  }
  if(b.action==='verify_email'){
- const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));
- if(!raw)return res.status(401).json({error:'Inicia sesión.'});
- const idToken=decodeURIComponent(raw.slice('__Host-clyk='.length));
+ const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
+ const idToken=session;
  const p=await profile(idToken);
  if(p.email_verified)return res.status(200).json({ok:true,alreadyVerified:true});
  await firebase('sendOobCode',{requestType:'VERIFY_EMAIL',idToken});
  return res.status(200).json({ok:true});
  }
  if(b.action==='photo'){
- const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));if(!raw)return res.status(401).json({error:'Inicia sesión.'});
+ const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  if(typeof b.image!=='string'||b.image.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.image))return res.status(400).json({error:'Imagen inválida.'});
  const bytes=Buffer.from(b.image,'base64');if(bytes.length<4||bytes.length>1048576||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes.at(-2)!==255||bytes.at(-1)!==217)return res.status(400).json({error:'Selecciona una imagen JPEG válida.'});
- return res.status(200).json({profile:await profile(decodeURIComponent(raw.slice('__Host-clyk='.length)),null,false,bytes)});
+ return res.status(200).json({profile:await profile(session,null,false,bytes)});
  }
- if(b.action==='logout'){cookie(res,'',0);return res.status(200).json({ok:true});}
+ if(b.action==='logout'){clearSession(res);return res.status(200).json({ok:true});}
  if(b.action==='update'){
- const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-clyk='));
- if(!raw)return res.status(401).json({error:'Inicia sesión.'});
+ const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const fields={first:clean(b.first_name,80),last:clean(b.last_name,80),phone:clean(b.phone,30),province:clean(b.province,80)};
  if(!fields.first||!fields.last||!['Bocas del Toro','Chiriquí','Coclé','Colón','Darién','Herrera','Los Santos','Panamá','Panamá Oeste','Veraguas'].includes(fields.province))return res.status(400).json({error:'Completa los datos del perfil.'});
- return res.status(200).json({profile:await profile(decodeURIComponent(raw.slice('__Host-clyk='.length)),fields,true)});
+ return res.status(200).json({profile:await profile(session,fields,true)});
  }
  const email=clean(b.email,254).toLowerCase(), password=b.password;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length<8||password.length>128)return res.status(400).json({error:'Revisa tu correo y contraseña (mínimo 8 caracteres).'});
@@ -101,11 +140,13 @@ export default async function handler(req,res){
  }
  let verificationSent=false;
  if(b.action==='register'&&!p.email_verified){try{await firebase('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:auth.idToken});verificationSent=true;}catch{}}
- cookie(res,auth.idToken);
+ if(!auth.refreshToken)throw new Error('Missing refresh token');
+ const remember=b.remember===true;sessionCookies(res,auth.idToken,auth.refreshToken,remember,Date.now()+(remember?30*86400000:12*3600000));
  return res.status(200).json({profile:p,verificationSent});
  }catch(e){
  if(e.upstream==='TOO_MANY_ATTEMPTS_TRY_LATER'||e.status===429)return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});
  const bad=['EMAIL_EXISTS','INVALID_LOGIN_CREDENTIALS','EMAIL_NOT_FOUND','INVALID_PASSWORD','USER_DISABLED','INVALID_ID_TOKEN','TOKEN_EXPIRED'];
+ if(['INVALID_ID_TOKEN','TOKEN_EXPIRED','USER_DISABLED'].includes(e.upstream)){clearSession(res);return res.status(401).json({error:'Tu sesión expiró. Inicia sesión nuevamente.'});}
  if(bad.includes(e.upstream))return res.status(req.method==='GET'?401:400).json({error:'No se pudo acceder. Verifica los datos o intenta iniciar sesión.'});
  return res.status(503).json({error:'No pudimos completar la operación. Si estabas creando una cuenta, intenta iniciar sesión antes de repetir el registro.'});
  }
