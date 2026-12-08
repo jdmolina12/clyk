@@ -57,7 +57,7 @@ def main():
         make: [name, hint, sorted(models.values(), key=str.casefold)]
         for make, (name, hint, models) in sorted(indexed.items())
     }
-    out = ROOT / 'web-assets' / 'vehicle-index.json'
+    out = ROOT / 'public' / 'web' / 'web-assets' / 'vehicle-index.json'
     out.write_text(json.dumps(catalog, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     print(f"{len(catalog)} makes; {sum(len(entry[2]) for entry in catalog.values())} make-model pairs; {out.stat().st_size} bytes")
 

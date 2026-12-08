@@ -29,7 +29,7 @@ function createVehiclePicker(optionMenu, classLabel) {
 
   async function loadCatalog() {
     if (!catalogRequest) {
-      catalogRequest = fetch('web-assets/vehicle-index.json')
+      catalogRequest = fetch('/web/web-assets/vehicle-index.json')
         .then(response => {
           if (!response.ok) throw new Error('Vehicle index unavailable');
           return response.json();

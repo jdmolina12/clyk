@@ -178,7 +178,7 @@ form.addEventListener('submit', async event => {
     heading.textContent = '¡Gracias por tu tiempo!';
     heading.focus();
   } catch (error) {
-    tell(error.message + ' Tus respuestas siguen aquí para que puedas reintentar.');
+    tell('No pudimos enviar la encuesta. Tus respuestas siguen aquí para que puedas reintentar.');
   } finally {
     busy = false;
     byId('next').disabled = false;

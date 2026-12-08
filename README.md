@@ -1,6 +1,8 @@
 # Clyk — prototipo interactivo
 
-Abrir mediante un servidor HTTP estático o Vercel. No necesita build ni credenciales.
+La web se sirve desde `public/`. Para probarla localmente, ejecuta `python -m http.server --directory public`. La encuesta requiere también la función de Vercel para enviar respuestas.
+
+[Estructura, tickets y reglas de producción](docs/PRODUCCION.md).
 
 ## Recorrido
 - Registro obligatorio de prueba mediante nombre, correo ficticio y provincia. Inicio de sesión simulado por correo previamente registrado. No introducir información real: no es autenticación segura.

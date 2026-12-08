@@ -30,7 +30,7 @@ export default async function submitSurvey(request, response) {
     const result = await upstream.json();
     if (upstream.ok && result.ok === true) return response.status(200).json({ ok: true });
     if (upstream.status === 400 && typeof result.error === 'string') {
-      return response.status(400).json({ error: result.error });
+      return response.status(400).json({ error: 'Revisa las respuestas e inténtalo de nuevo.' });
     }
   } catch {
     return response.status(503).json({ error: 'No pudimos conectar con el registro de Clyk. Inténtalo de nuevo.' });
