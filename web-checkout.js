@@ -271,7 +271,10 @@ function refreshQuote() {
   amount.textContent = total === null ? '' : funds(total);
   const label = total === null
     ? say('Esta clase de vehículo aún no tiene una tarifa disponible.', 'There is no rate available for this vehicle class yet.')
-    : say('Total a Pagar', 'Total to Pay') + (times.length ? '' : say(' · Selecciona otro día.', ' · Choose another day.'));
+    : say('Total a Pagar', 'Total to Pay');
+  const slotNote = byId('booking-slot-note');
+  slotNote.hidden = total === null || times.length > 0;
+  slotNote.textContent = slotNote.hidden ? '' : say('Selecciona otro día.', 'Choose another day.');
   byId('booking-total-label').textContent = label;
   payButton.disabled = processingPayment || total === null || !timeSelect.value;
 }
