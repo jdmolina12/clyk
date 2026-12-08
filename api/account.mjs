@@ -1,3 +1,4 @@
+import {allowAction,clientIp,validJpeg} from '../lib/account-security.mjs';
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {readRows,appendRows,updateRows,USER_HEADERS} from '../lib/google-sheets.mjs';
 import {uploadProfilePhoto,readProfilePhoto} from '../lib/google-drive.mjs';
@@ -11,6 +12,15 @@ async function json(url, options={}) {
 }
 async function firebase(action,data){
  return json('https://identitytoolkit.googleapis.com/v1/accounts:'+action+'?key='+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+}
+async function verifiedIdentity(idToken){
+ const u=(await firebase('lookup',{idToken})).users?.[0];
+ if(!u?.localId||!u.email||u.disabled)throw Object.assign(new Error('identity'),{status:401});
+ const claims=JSON.parse(Buffer.from(idToken.split('.')[1],'base64url').toString());
+ if(claims.sub!==u.localId||!Number.isFinite(claims.auth_time))throw Object.assign(new Error('identity'),{status:401});
+ const validSince=Number(u.validSince||0);
+ if(Number.isFinite(validSince)&&claims.auth_time<validSince)throw Object.assign(new Error('revoked'),{status:401});
+ return u;
 }
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const refreshName='__Host-clyk-refresh';
@@ -58,8 +68,7 @@ async function sessionToken(req,res){
  }catch(e){if(e.status===400||e.status===401||e.status===403){clearSession(res);return '';}throw e;}
 }
 async function profile(idToken,fields,edit=false,photo=null){
- const u=(await firebase('lookup',{idToken})).users?.[0];
- if(!u?.localId||!u.email||u.disabled)throw new Error('identity');
+ const u=await verifiedIdentity(idToken);
  const rows=await readRows('Users','A1:N1000');
  if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');
  if(rows.slice(1).filter(r=>r[1]===u.localId).length>1)throw new Error('duplicate profile');
@@ -70,7 +79,7 @@ async function profile(idToken,fields,edit=false,photo=null){
   const now=new Date().toISOString();
   row=[u.localId,u.localId,fields.first,fields.last,u.email,fields.phone,fields.province,'user','active','',String(!!u.emailVerified),now,now,now];
   await appendRows('Users','A1:N1000',[row]);
- }else{row=rows[ix]; if(row[8]!=='active')throw new Error('inactive'); if(edit){if(!fields)throw new Error('fields'); await updateRows('Users','C'+(ix+1)+':G'+(ix+1),[[fields.first,fields.last,row[4],fields.phone,fields.province]]); await updateRows('Users','M'+(ix+1),[[new Date().toISOString()]]); row=[...row]; row[2]=fields.first;row[3]=fields.last;row[5]=fields.phone;row[6]=fields.province;}}
+ }else{row=rows[ix]; if(row[8]!=='active')throw Object.assign(new Error('inactive'),{status:403}); if(edit){if(!fields)throw new Error('fields'); await updateRows('Users','C'+(ix+1)+':G'+(ix+1),[[fields.first,fields.last,row[4],fields.phone,fields.province]]); await updateRows('Users','M'+(ix+1),[[new Date().toISOString()]]); row=[...row]; row[2]=fields.first;row[3]=fields.last;row[5]=fields.phone;row[6]=fields.province;}}
  if(ix>=0&&String(row[10]).toLowerCase()!==String(!!u.emailVerified)){await updateRows('Users','K'+(ix+1),[[String(!!u.emailVerified)]]);}
  if(photo){if(ix<0)throw new Error('profile missing');const id=await uploadProfilePhoto(u.localId,photo);await updateRows('Users','J'+(ix+1),[[id]]);row=[...row];row[9]=id;}
  return {has_photo:!!row[9],first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
@@ -78,6 +87,8 @@ async function profile(idToken,fields,edit=false,photo=null){
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+ res.setHeader('Referrer-Policy','no-referrer');
  try{
  const origin=env.CLYK_PUBLIC_ORIGIN||'https://clyk-sigma.vercel.app';
  if(req.method==='POST'&&req.headers.origin!==origin)return res.status(403).json({error:'Solicitud no permitida.'});
@@ -85,7 +96,7 @@ export default async function handler(req,res){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
  if(req.query?.photo==='1'){
- const u=(await firebase('lookup',{idToken:t})).users?.[0];if(!u?.localId||u.disabled)return res.status(401).end();
+ const u=await verifiedIdentity(t);
  const rows=await readRows('Users','A1:N1000');if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');
  const matches=rows.slice(1).filter(r=>r[1]===u.localId);
  if(matches.length!==1||matches[0][8]!=='active'||!matches[0][9])return res.status(404).end();
@@ -93,9 +104,13 @@ export default async function handler(req,res){
  }
  return res.status(200).json({profile:await profile(t)});
  }
- if(req.method!=='POST')return res.status(405).json({error:'Método no permitido.'});
- if(!req.headers['content-type']?.startsWith('application/json')||!req.body||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método no permitido.'});}
+ if(!req.headers['content-type']?.startsWith('application/json')||!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
+ if(!['login','register','reset_password','verify_email','photo','update','logout'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
+ const subject=['login','register','reset_password'].includes(b.action)?clean(b.email,254).toLowerCase():'';
+ const limit=allowAction(b.action,clientIp(req),subject);
+ if(!limit.ok){res.setHeader('Retry-After',String(limit.retryAfter));return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});}
  if(b.action!=='photo'&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
  if(b.action==='reset_password'){
  const email=clean(b.email,254).toLowerCase();
@@ -116,7 +131,7 @@ export default async function handler(req,res){
  if(b.action==='photo'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  if(typeof b.image!=='string'||b.image.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.image))return res.status(400).json({error:'Imagen inválida.'});
- const bytes=Buffer.from(b.image,'base64');if(bytes.length<4||bytes.length>1048576||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes.at(-2)!==255||bytes.at(-1)!==217)return res.status(400).json({error:'Selecciona una imagen JPEG válida.'});
+ const bytes=Buffer.from(b.image,'base64');if(!validJpeg(bytes))return res.status(400).json({error:'Selecciona una imagen JPEG válida.'});
  return res.status(200).json({profile:await profile(session,null,false,bytes)});
  }
  if(b.action==='logout'){clearSession(res);return res.status(200).json({ok:true});}
@@ -144,6 +159,8 @@ export default async function handler(req,res){
  const remember=b.remember===true;sessionCookies(res,auth.idToken,auth.refreshToken,remember,Date.now()+(remember?30*86400000:12*3600000));
  return res.status(200).json({profile:p,verificationSent});
  }catch(e){
+ if(e.status===401){clearSession(res);return res.status(401).json({error:'Tu sesión expiró. Inicia sesión nuevamente.'});}
+ if(e.status===403&&!e.upstream)return res.status(403).json({error:'Acceso no permitido.'});
  if(e.upstream==='TOO_MANY_ATTEMPTS_TRY_LATER'||e.status===429)return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});
  const bad=['EMAIL_EXISTS','INVALID_LOGIN_CREDENTIALS','EMAIL_NOT_FOUND','INVALID_PASSWORD','USER_DISABLED','INVALID_ID_TOKEN','TOKEN_EXPIRED'];
  if(['INVALID_ID_TOKEN','TOKEN_EXPIRED','USER_DISABLED'].includes(e.upstream)){clearSession(res);return res.status(401).json({error:'Tu sesión expiró. Inicia sesión nuevamente.'});}
