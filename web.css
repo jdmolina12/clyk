@@ -1,5 +1,6 @@
 @font-face{font-family:Clyk Gothic;src:url(web-assets/urw-gothic-demi.woff2) format("woff2");font-weight:600; font-display:swap}
-:root{--ink:#121116;--paper:#fefffc;--lime:#d0ff00;--violet:#8116e0;--lavender:#cda7fb;--muted:#626069;--line:#dfdde3;--wrap:min(1280px,calc(100% - 100px));--header:76px}
+@font-face{font-family:"Archivo Black";src:url(web-assets/archivo-black-latin.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--action-font:"Arial Black","Archivo Black",Arial,sans-serif;--ink:#121116;--paper:#fefffc;--lime:#d0ff00;--violet:#8116e0;--lavender:#cda7fb;--muted:#626069;--line:#dfdde3;--wrap:min(1280px,calc(100% - 100px));--header:76px}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header) + 20px)}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -92,11 +93,11 @@ h1{font-size:clamp(4.85rem,8vw,8.35rem);margin:0 0 .21em}
 .button:hover{transform:translateY(-3px)}
 .button:active{transform:none}
 .button span{font-size:1.15em}
-.button-lime{background:var(--lime);color:var(--ink)}
+.button-lime{background:var(--lime);color:var(--ink);font-family:var(--action-font);font-weight:900;letter-spacing:-.01em}
 .button-lime:hover{background:var(--paper)}
-.button-dark{background:var(--ink);color:white}
+.button-dark{background:var(--ink);color:white;font-weight:750}
 .button-dark:hover{background:var(--violet)}
-.button-outline{border-color:var(--line);background:transparent;color:var(--ink)}
+.button-outline{border-color:var(--line);background:transparent;color:var(--ink);font-weight:650}
 .button-outline:hover{background:var(--ink);color:white}
 .hero-secondary{display:inline-flex;gap:8px;align-items:center;color:#e4dae9;font-size:.85rem;font-weight:660;background:none;border:0;padding:9px 1px}
 [data-locate]:disabled{opacity:.58;cursor:wait;transform:none}
@@ -229,10 +230,10 @@ dialog h2{font-size:clamp(2.05rem,6vw,3.1rem);margin-bottom:14px}
 .form-error{color:#a01735;font-size:.84rem;font-weight:650;margin-bottom:12px}
 .checkout-total{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;
   padding:13px 16px;border-radius:13px;color:#fff;background:linear-gradient(120deg,#551092,#7419c5);
-  border:1px solid #7419c5;box-shadow:0 6px 16px #6414a325;font-size:.9rem;font-weight:720}
+  border:1px solid #7419c5;box-shadow:0 6px 16px #6414a325;font:.87rem/1.3 var(--action-font);font-weight:900}
 .checkout-total strong{flex:none;color:#fff;font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.12;
-  font-family:Clyk Gothic,system-ui,sans-serif;font-weight:600;letter-spacing:-.035em;white-space:nowrap}
-.checkout-total[data-unpriced]{background:#f3eafa;border-color:#e4d3f1;color:#512071;box-shadow:none}
+  font-family:var(--action-font);font-weight:900;letter-spacing:-.035em;white-space:nowrap}
+.checkout-total[data-unpriced]{background:#f3eafa;border-color:#e4d3f1;color:#512071;box-shadow:none;font-family:inherit;font-weight:680}
 .vehicle-class-hint{font-size:.81rem;color:#55465e;min-height:1.25em}
 .vehicle-class-hint[data-classified]{background:#f4eafd;color:#571291;border-radius:8px;padding:8px 10px;font-weight:650}
 .vehicle-class-field{border:0;padding:0;margin:0;min-width:0}
