@@ -33,6 +33,16 @@ const localBusinesses = [{
       title: ['Limpieza de interiores', 'Interior cleaning'],
       source: 'https://www.instagram.com/carwashpacific/p/DJ7qebGSVDw/',
       rates: [],
+      pastOffer: {
+        validUntil: '2025-06-21',
+        includes: ['Incluía limpieza de asientos, techo y piso, más lavado exterior completo.',
+          'Included cleaning the seats, headliner and floor, plus a full exterior wash.'],
+        rates: [
+          {label: ['Sedán', 'Sedan'], amount: 65},
+          {label: ['SUV', 'SUV'], amount: 75},
+          {label: ['4x4', '4x4'], amount: 90},
+        ],
+      },
     },
     {
       category: 'detail',

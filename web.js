@@ -161,6 +161,20 @@ function businessLink(label, href, className = '') {
   return link;
 }
 
+function businessRates(items) {
+  const rates = make('dl', 'business-rates');
+  const quote = say('Consultar precio', 'Ask for price');
+  for (const {label, amount} of items) {
+    const row = make('div', 'business-rate');
+    row.append(
+      make('dt', '', say(...label)),
+      make('dd', amount === null ? 'quote' : '', amount === null ? quote : 'B/. ' + amount.toFixed(2)),
+    );
+    rates.append(row);
+  }
+  return rates;
+}
+
 function businessCard(business, services) {
   const card = make('article', 'business-card');
   card.id = business.id;
@@ -201,22 +215,24 @@ function businessCard(business, services) {
   for (const service of services) {
     const group = make('section', 'business-service');
     group.append(make('h4', '', say(...service.title)));
-    const quote = say('Consultar precio', 'Ask for price');
     if (service.rates.length) {
-      const rates = make('dl', 'business-rates');
-      for (const {label, amount} of service.rates) {
-        const row = make('div', 'business-rate');
-        row.append(
-          make('dt', '', say(...label)),
-          make('dd', amount === null ? 'quote' : '', amount === null ? quote : 'B/. ' + amount.toFixed(2)),
-        );
-        rates.append(row);
-      }
-      group.append(rates);
+      group.append(businessRates(service.rates));
     } else {
-      group.append(make('p', 'quote', quote));
+      group.append(make('p', 'quote', say('Consultar precio', 'Ask for price')));
     }
-    const sourceLabel = service.rates.length ? say('Ver tarifas publicadas ↗', 'View published rates ↗') : say('Ver el servicio ↗', 'View the service ↗');
+    if (service.pastOffer) {
+      const archive = make('div', 'past-offer');
+      const validUntil = formatDate(new Date(service.pastOffer.validUntil + 'T12:00:00-05:00'));
+      archive.append(
+        make('p', 'past-offer-label', say('Promoción vencida · ', 'Expired offer · ') + validUntil),
+        make('p', '', say(...service.pastOffer.includes)),
+        businessRates(service.pastOffer.rates),
+      );
+      group.append(archive);
+    }
+    let sourceLabel = say('Ver el servicio ↗', 'View the service ↗');
+    if (service.rates.length) sourceLabel = say('Ver tarifas publicadas ↗', 'View published rates ↗');
+    if (service.pastOffer) sourceLabel = say('Ver promoción publicada ↗', 'View original offer ↗');
     group.append(businessLink(sourceLabel, service.source, 'business-source'));
     tariff.append(group);
   }
