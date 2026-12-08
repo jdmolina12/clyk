@@ -1,5 +1,5 @@
-const storageOrigin = 'https://clyk-encuesta-panama.super-venus-6304.chatgpt.site';
-const officialOrigin = 'https://clyk-sigma.vercel.app';
+const storageOrigin = process.env.CLYK_SURVEY_STORAGE_ORIGIN || 'https://clyk-encuesta-panama.super-venus-6304.chatgpt.site';
+const officialOrigin = process.env.CLYK_PUBLIC_ORIGIN || 'https://clyk-sigma.vercel.app';
 
 export default async function submitSurvey(request, response) {
   response.setHeader('Cache-Control', 'no-store');
