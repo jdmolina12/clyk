@@ -536,24 +536,104 @@ new ResizeObserver(queueScrollUpdate).observe(document.body);
 queueScrollUpdate();
 
 const gallery = byId('gallery-track');
+const galleryFrame = gallery.closest('.gallery');
+const galleryStatus = byId('gallery-status');
+const galleryRotation = byId('gallery-rotation');
 const imageCount = gallery.children.length;
-const galleryIndex = () => Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
-const showImage = index => {
+const galleryDelay = 5200;
+let galleryTimer;
+let galleryInView = false;
+let galleryHovered = false;
+let galleryTouched = false;
+let galleryFocused = false;
+let galleryPreference;
+
+const galleryIndex = () => Math.max(0, Math.min(imageCount - 1, Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth))));
+const wantsRotation = () => galleryPreference ?? !reducedMotion.matches;
+const canRotate = () => wantsRotation() && galleryInView && !document.hidden && !galleryHovered && !galleryTouched && !galleryFocused;
+
+function showImage(index) {
   const next = (index + imageCount) % imageCount;
-  gallery.scrollTo({left: next * gallery.clientWidth, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
-};
+  const wraps = index < 0 || index >= imageCount;
+  gallery.scrollTo({left: next * gallery.clientWidth, behavior: reducedMotion.matches || wraps ? 'instant' : 'smooth'});
+}
+
+function scheduleGallery() {
+  clearTimeout(galleryTimer);
+  const shouldRotate = canRotate();
+  const label = wantsRotation() ? say('Pausar galería', 'Pause gallery') : say('Reproducir galería', 'Play gallery');
+  galleryRotation.toggleAttribute('data-paused', !wantsRotation());
+  galleryRotation.setAttribute('aria-label', label);
+  galleryRotation.title = label;
+  galleryStatus.setAttribute('aria-live', shouldRotate ? 'off' : 'polite');
+  if (shouldRotate) {
+    galleryTimer = setTimeout(() => {
+      showImage(galleryIndex() + 1);
+      scheduleGallery();
+    }, galleryDelay);
+  }
+}
+
+function stepGallery(step) {
+  showImage(galleryIndex() + step);
+  scheduleGallery();
+}
 
 gallery.addEventListener('scroll', () => {
-  byId('gallery-status').textContent = `${galleryIndex() + 1} / ${imageCount}`;
+  const value = (galleryIndex() + 1) + ' / ' + imageCount;
+  if (galleryStatus.textContent !== value) galleryStatus.textContent = value;
 }, {passive: true});
 for (const button of document.querySelectorAll('[data-gallery-step]')) {
-  button.addEventListener('click', () => showImage(galleryIndex() + Number(button.dataset.galleryStep)));
+  button.addEventListener('click', () => stepGallery(Number(button.dataset.galleryStep)));
 }
 gallery.addEventListener('keydown', event => {
-  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
-  showImage(galleryIndex() + (event.key === 'ArrowLeft' ? -1 : 1));
+  stepGallery(event.key === 'ArrowLeft' ? -1 : 1);
 });
+gallery.addEventListener('pointerenter', event => {
+  if (event.pointerType !== 'mouse') return;
+  galleryHovered = true;
+  scheduleGallery();
+});
+gallery.addEventListener('pointerleave', event => {
+  if (event.pointerType !== 'mouse') return;
+  galleryHovered = false;
+  scheduleGallery();
+});
+gallery.addEventListener('touchstart', () => {
+  galleryTouched = true;
+  scheduleGallery();
+}, {passive: true});
+for (const type of ['touchend', 'touchcancel']) {
+  gallery.addEventListener(type, () => {
+    galleryTouched = false;
+    scheduleGallery();
+  }, {passive: true});
+}
+galleryFrame.addEventListener('focusin', () => {
+  galleryFocused = true;
+  scheduleGallery();
+});
+galleryFrame.addEventListener('focusout', event => {
+  if (galleryFrame.contains(event.relatedTarget)) return;
+  galleryFocused = false;
+  scheduleGallery();
+});
+galleryRotation.addEventListener('click', () => {
+  galleryPreference = !wantsRotation();
+  if (galleryPreference) galleryFocused = false;
+  scheduleGallery();
+});
+new IntersectionObserver(([entry]) => {
+  galleryInView = entry.intersectionRatio >= .45;
+  scheduleGallery();
+}, {threshold: .45}).observe(galleryFrame);
+document.addEventListener('visibilitychange', scheduleGallery);
+document.addEventListener('clyk:language', scheduleGallery);
+reducedMotion.addEventListener('change', scheduleGallery);
+galleryRotation.hidden = false;
+scheduleGallery();
 
 // Shared merchant links open the province the visitor selected in that link.
 if (!provinces.includes(requestedProvince)) requestLocation();

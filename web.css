@@ -213,12 +213,18 @@ input,select{width:100%;color:var(--ink);min-width:0;min-height:47px;padding:10p
 .brand-grid{display:grid;grid-template-columns:1.2fr 1fr;border-radius:24px;overflow:hidden;background:#eee3fa}
 .brand-grid figure{position:relative;min-height:360px}
 .gallery-track{display:flex;position:absolute;inset:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+.gallery-track{background:#1e142b}
 .gallery-track:focus-visible{outline-offset:-4px}
 .gallery-track img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.gallery-track img.gallery-wide{object-fit:contain}
 .gallery-controls{display:flex;align-items:center;gap:9px;position:absolute;bottom:12px;right:12px;padding:5px;background:#121116ed;color:white;border-radius:100px;border:1px solid #ffffff50;font-size:.72rem}
 .gallery-controls button{border:1px solid #ffffff76;background:none;border-radius:50%;color:white;width:36px;height:36px;font-size:1rem}
 .gallery-controls button:hover{background:var(--lime);color:var(--ink)}
-.gallery-controls span{min-width:29px;text-align:center;font-variant-numeric:tabular-nums}
+#gallery-status{min-width:29px;text-align:center;font-variant-numeric:tabular-nums}
+#gallery-rotation{display:grid;place-items:center}
+.gallery-rotation-icon{display:block;width:10px;height:12px;border-inline:3px solid currentColor}
+#gallery-rotation[data-paused] .gallery-rotation-icon{width:0;height:0;margin-left:2px;border:0;
+  border-block:6px solid transparent;border-left:9px solid currentColor}
 .brand-copy{padding:clamp(26px,4.5vw,65px);display:flex;flex-direction:column;align-items:start;justify-content:center}
 .brand-copy h2{font-size:clamp(2.45rem,4.2vw,4.4rem);margin:11px 0 17px}
 .brand-copy>p:not(.overline){color:#4e3d5b;max-width:36ch}
