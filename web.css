@@ -1,5 +1,6 @@
 @font-face{font-family:Clyk Gothic;src:url(web-assets/urw-gothic-demi.woff2) format("woff2");font-weight:600; font-display:swap}
 @font-face{font-family:"Archivo Black";src:url(web-assets/archivo-black-latin.woff2) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"Helvetica Neue Payment";src:local("Helvetica Neue Bold"),local("HelveticaNeue-Bold");font-weight:700}
 :root{--action-font:"Arial Black","Archivo Black",Arial,sans-serif;--ink:#121116;--paper:#fefffc;--lime:#d0ff00;--violet:#8116e0;--lavender:#cda7fb;--muted:#626069;--line:#dfdde3;--wrap:min(1280px,calc(100% - 100px));--header:76px}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header) + 20px)}
@@ -95,6 +96,7 @@ h1{font-size:clamp(4.85rem,8vw,8.35rem);margin:0 0 .21em}
 .button span{font-size:1.15em}
 .button-lime{background:var(--lime);color:var(--ink);font-family:var(--action-font);font-weight:900;letter-spacing:-.01em}
 .button-lime:hover{background:var(--paper)}
+.button-payment{font-family:"Helvetica Neue Payment","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;letter-spacing:-.025em;text-transform:uppercase}
 .button-dark{background:var(--ink);color:white;font-weight:750}
 .button-dark:hover{background:var(--violet)}
 .button-outline{border-color:var(--line);background:transparent;color:var(--ink);font-weight:650}

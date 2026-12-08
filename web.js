@@ -205,7 +205,7 @@ function businessCard(business, services) {
     if (service.pastOffer) sourceLabel = say('Ver promoción publicada ↗', 'View original offer ↗');
     const actions = make('div', 'business-service-actions');
     if (service.rates.some(rate => rate.amount !== null)) {
-      const order = make('button', 'button button-lime', say('Reservar y pagar', 'Book and pay'));
+      const order = make('button', 'button button-lime button-payment', say('Reservar y pagar', 'Book and pay'));
       order.type = 'button';
       order.dataset.business = business.id;
       order.dataset.offer = service.id;
