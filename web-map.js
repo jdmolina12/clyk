@@ -162,6 +162,7 @@ function renderDriveTime() {
   });
   const status = panel.querySelector('[role=status]');
   const content = panel.querySelector('.map-drive-content');
+  const toggle = byId('map-drive-toggle');
   const hint = make('p');
   const provider = businessLink('OSRM / FOSSGIS', 'https://routing.openstreetmap.de/about.html', '');
   const correction = businessLink(say('Corregir mapa', 'Fix the map'), 'https://www.openstreetmap.org/fixthemap', '');
@@ -171,10 +172,12 @@ function renderDriveTime() {
   }
   if (estimate?.status === 'ready') {
     status.textContent = say('A unos ', 'About ') + estimate.minutes + say(' min en auto', ' min by car');
+    toggle.textContent = estimate.minutes + say(' min en auto', ' min by car');
     hint.append(say('Estimación sin tráfico en vivo · ', 'Estimate without live traffic · '), provider, ' · ', correction);
     content.replaceChildren(hint);
     return;
   }
+  toggle.textContent = say('Tiempo en auto', 'Drive time');
   status.textContent = estimate?.status === 'pending' ? say('Calculando…', 'Calculating…')
     : estimate?.status === 'failed' ? say('Tiempo no disponible. Puedes consultar Google Maps.', 'Drive time unavailable. You can check Google Maps.')
     : located && !canEstimate ? say('Necesitamos una ubicación más precisa para estimar el viaje.', 'The drive estimate needs a more accurate location.')
@@ -222,6 +225,9 @@ function renderMapDetails() {
     return;
   }
   const business = currentBusiness;
+  const expandedDriveTime = byId('map-drive-toggle')?.getAttribute('aria-expanded') === 'true'
+    && mapDetails.dataset.business === business.id;
+  mapDetails.dataset.business = business.id;
   const top = make('div', 'map-details-top');
   const info = make('div', 'map-details-info');
   const heading = make('h3', '', business.name);
@@ -240,7 +246,14 @@ function renderMapDetails() {
   top.append(merchantIcon(business.logo, 'map-business-logo'), info, close);
   const offerings = business.services.map(service => say(...service.title)).join(' · ');
   const facts = make('div', 'map-facts');
-  facts.append(make('p', '', say(...business.hours)), make('p', '', offerings));
+  const hours = make('div', 'map-hours');
+  const driveToggle = make('button', 'map-drive-toggle', say('Tiempo en auto', 'Drive time'));
+  driveToggle.id = 'map-drive-toggle';
+  driveToggle.type = 'button';
+  driveToggle.setAttribute('aria-controls', 'map-drive-time');
+  driveToggle.setAttribute('aria-expanded', String(expandedDriveTime));
+  hours.append(make('p', '', say(...business.hours)), driveToggle);
+  facts.append(hours, make('p', '', offerings));
 
   const actions = make('div', 'map-detail-actions');
   const directions = businessLink(say('Cómo llegar', 'Directions'), mapDirections(business, false), 'button button-lime');
@@ -252,7 +265,7 @@ function renderMapDetails() {
   const target = new URL(location.pathname, location.origin);
   target.searchParams.set('provincia', business.province);
   target.hash = business.id;
-  const services = businessLink(say('Ver ficha y reservar', 'View listing and book'), target.href, 'map-service-link');
+  const services = businessLink(say('Ver ficha y reservar', 'View listing and book'), target.href, 'button map-service-link');
   services.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -270,6 +283,11 @@ function renderMapDetails() {
   actions.append(directions, navigate, services);
   const driveTime = make('div', 'map-drive-time');
   driveTime.id = 'map-drive-time';
+  driveTime.hidden = !expandedDriveTime;
+  driveToggle.addEventListener('click', () => {
+    driveTime.hidden = !driveTime.hidden;
+    driveToggle.setAttribute('aria-expanded', String(!driveTime.hidden));
+  });
   const driveStatus = make('div', 'map-drive-result');
   driveStatus.setAttribute('role', 'status');
   driveTime.append(driveStatus, make('div', 'map-drive-content'));
@@ -407,6 +425,7 @@ async function openClykMap() {
       });
     });
     mapStatus = 'ready';
+    mapCanvas.querySelector('.maplibregl-compact-show summary')?.click();
     installMapPins();
     instance.on('zoom', updateVisibleMapLabels);
     updateVisibleMapLabels();
