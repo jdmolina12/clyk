@@ -56,7 +56,7 @@ const englishCopy = {
   faqFirst: 'Frequently',
   faqAccent: 'asked questions.',
   aboutQuestion: 'What is Clyk?',
-  aboutAnswer: 'Clyk is an app that helps you find car washes, repair shops and other automotive services in Panama. Compare prices and service times, and choose when to bring in your car.',
+  aboutAnswer: 'Clyk is an app that helps you find car washes, repair shops and other automotive services near you. Compare prices and service times, and choose when to bring in your car.',
   locationQuestion: 'How is my location used?',
   locationAnswer: 'With your permission, Clyk searches within 20 km as the crow flies. Distances are estimated to the center of each area. Your location is used on this page without being saved or sent anywhere.',
   servicesQuestion: 'What services can I find?',
