@@ -1,0 +1,22 @@
+{
+  "redirects": [
+    {
+      "source": "/encuesta/panel",
+      "destination": "https://clyk-encuesta-panama.super-venus-6304.chatgpt.site/panel",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    { "source": "/encuesta", "destination": "/encuesta/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/encuesta/:path*",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" }
+      ]
+    }
+  ]
+}

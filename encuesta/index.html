@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-PA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121116">
+  <meta name="description" content="Cuéntanos cómo cuidas tu carro y ayúdanos a crear Clyk.">
+  <title>Tu carro, tus hábitos | Clyk</title>
+  <link rel="icon" href="/encuesta/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/encuesta/styles.css">
+  <script src="/encuesta/survey.js" type="module"></script>
+</head>
+<body class="survey-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="site-header"><a href="/" aria-label="Inicio de Clyk"><img src="/encuesta/marca.webp" alt="Clyk" width="103" height="33"></a><span>Encuesta · Panamá</span></header>
+  <main id="contenido" class="survey-layout">
+    <aside class="hero">
+      <img src="/encuesta/portada.webp" alt="" class="hero-image" fetchpriority="high">
+      <div class="hero-content">
+        <p class="eyebrow"><span></span> ESTUDIO DE MERCADO</p>
+        <h1>Tu carro.<br><em>Tus hábitos.</em></h1>
+        <p>Cuéntanos cómo cuidas tu carro y ayúdanos a crear Clyk.</p>
+        <div class="duration">Unos 4 minutos</div>
+      </div>
+    </aside>
+    <section class="survey-card" aria-labelledby="step-title">
+      <div class="progress-area"><span id="progress-label"></span><progress id="progress"></progress></div>
+      <h2 id="step-title" tabindex="-1"></h2>
+      <p id="step-intro" class="muted intro"></p>
+      <div id="field-mode" class="notice" hidden>Entrevista presencial. Registra una respuesta por persona y lee la opción de contacto tal como aparece.</div>
+      <form id="survey-form" novalidate>
+        <div id="questions"></div>
+        <div class="trap" aria-hidden="true"><label>Sitio web <input id="company-website" tabindex="-1" autocomplete="off"></label></div>
+        <p id="survey-status" class="status" role="alert" hidden></p>
+        <div class="actions"><button class="secondary" type="button" id="back">Volver</button><button class="primary" id="next" type="submit">Continuar</button></div>
+      </form>
+      <div id="completed" hidden>
+        <p>Tu respuesta quedó guardada. Gracias por ayudarnos a entender cómo se cuidan los carros en Panamá.</p>
+        <div class="actions finished"><a class="primary" id="share" rel="noopener" target="_blank">Compartir por WhatsApp</a><button class="secondary" id="another" type="button" hidden>Registrar otra entrevista</button></div>
+      </div>
+      <noscript>Activa JavaScript para completar la encuesta.</noscript>
+    </section>
+  </main>
+  <footer class="site-footer">Clyk · Investigación de mercado en Panamá</footer>
+</body>
+</html>
