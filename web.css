@@ -86,6 +86,24 @@ h1{font-size:clamp(4.85rem,8vw,8.35rem);margin:0 0 .21em}
 .type-text{white-space:pre}
 .type-text.typing::after{content:"";display:inline-block;height:.74em;width:.032em;background:var(--lime);margin-left:.025em;translate:0 .018em;animation:blink .6s step-end infinite}
 .hero:lang(en) h1{font-size:clamp(4.15rem,7.3vw,7.55rem)}
+.headline-react{--highlight:#ead9fa;--highlight-ink:#481075}
+.hero .headline-react,.journey .headline-react,.footer .headline-react{--highlight:var(--lime);--highlight-ink:var(--ink)}
+.headline-react em{display:inline-block;position:relative;isolation:isolate;transition:color .22s ease,translate .25s ease}
+.headline-react em::after{content:"";position:absolute;z-index:-1;inset:.11em -.06em .04em;border-radius:.08em;
+  background:var(--highlight);transform:scaleX(0);transform-origin:left;transition:transform .32s cubic-bezier(.22,.7,.2,1);pointer-events:none}
+.hero .type-text em.is-selected{color:var(--highlight-ink)}
+.hero .type-text em.is-selected::after{transform:scaleX(1)}
+.hero-description{transition:color .25s ease}
+@media(hover:hover) and (pointer:fine){
+  .headline-react:hover em{color:var(--highlight-ink);translate:0 -.025em}
+  .headline-react:hover em::after{transform:scaleX(1)}
+  .hero .headline-react .type-line:has(.typing) em{translate:none}
+  .hero .headline-react:hover .type-line:has(.typing) em{color:var(--lime)}
+  .hero .headline-react:hover .type-line:has(.typing) em::after{transform:scaleX(0)}
+  .hero-description:hover{color:var(--paper)}
+  .service-card:hover h3,.business-card:hover .business-about h3{color:#6414a3}
+}
+.service-card h3,.business-about h3{transition:color .25s ease}
 @keyframes blink{50%{opacity:0}}
 .hero em,.journey em,.footer em{color:var(--lime)}
 .hero-description{font-size:clamp(1rem,1.28vw,1.14rem);color:#d1cad7;max-width:390px}
@@ -265,7 +283,13 @@ dialog h2{font-size:clamp(2.05rem,6vw,3.1rem);margin-bottom:14px}
 .noscript{padding:12px;text-align:center}
 .motion .reveal{opacity:0;transform:translateY(30px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.65,.35,1)}
 .motion .reveal.in-view{opacity:1;transform:none}
-.motion .hero-content{animation:arrive .85s cubic-bezier(.19,1,.22,1) both}
+.motion .hero-content h1{animation:text-arrive .55s cubic-bezier(.19,1,.22,1) both}
+.motion .hero-description{animation:text-arrive .66s .18s cubic-bezier(.19,1,.22,1) both}
+.motion .hero-actions{animation:text-arrive .66s .29s cubic-bezier(.19,1,.22,1) both}
+.motion .hero-scroll{animation:text-arrive .6s .38s cubic-bezier(.19,1,.22,1) both}
+.motion .section-head.in-view>p,.motion .brand-grid.in-view .brand-copy>p:not(.overline){animation:text-arrive .64s .1s cubic-bezier(.19,1,.22,1) both}
+.motion .reveal:focus-within{opacity:1;transform:none}
+@keyframes text-arrive{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 .motion .hero-art{animation:arrive 1s .10s cubic-bezier(.19,1,.22,1) both}
 @keyframes arrive{from{opacity:0;translate:0 25px}to{opacity:1;translate:0 0}}
 @media(max-width:1060px){:root{--wrap:calc(100% - 64px)}h1{font-size:clamp(4.3rem,8.4vw,6rem)}.hero-wrap{padding-top:66px;min-height:580px}.hero-actions{gap:14px}.hero-art{aspect-ratio:1.13}}
@@ -322,4 +346,5 @@ dialog h2{font-size:clamp(2.05rem,6vw,3.1rem);margin-bottom:14px}
   *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
   .motion .reveal{opacity:1;transform:none}
   .hero-image{transform:none}
+  .headline-react em,.headline-react:hover em{translate:none}
 }

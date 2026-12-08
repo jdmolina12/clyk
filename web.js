@@ -340,35 +340,51 @@ let typeTimer;
 function renderHeadline(animate) {
   clearTimeout(typeTimer);
   const [first, second] = language === 'en' ? ['Your car,', 'one '] : ['Tu carro,', 'a un '];
-  headline.setAttribute('aria-label', first + ' ' + second + 'Clyk.');
+  const word = 'Clyk.';
+  headline.setAttribute('aria-label', first + ' ' + second + word);
   const prefix = typeLines[1].querySelector('span');
   const accent = typeLines[1].querySelector('em');
-  const typeParts = [[typeLines[0], first], [prefix, second], [accent, 'Clyk.']];
+  const typeParts = [[typeLines[0], first], [prefix, second], [accent, word]];
   typeSizes[0].textContent = first;
   typeSizes[1].firstChild.textContent = second;
 
-  const applyLetters = count => {
+  const prefixEnd = first.length + second.length;
+  const total = prefixEnd + word.length;
+  const applyFrame = (count, caret, selected = false) => {
     for (const [element, full] of typeParts) {
       element.textContent = full.slice(0, Math.max(0, count));
       count -= full.length;
     }
+    typeLines.forEach((line, index) => line.classList.toggle('typing', index === caret));
+    accent.classList.toggle('is-selected', selected);
   };
-  const total = first.length + second.length + 5;
-  typeLines.forEach(line => line.classList.remove('typing'));
+
   if (!animate || reducedMotion.matches) {
-    applyLetters(total);
+    applyFrame(total, -1);
     return;
   }
-  let count = 0;
-  function typeNext() {
-    applyLetters(count);
-    typeLines[0].classList.toggle('typing', count <= first.length);
-    typeLines[1].classList.toggle('typing', count > first.length && count < total);
-    if (count === total) return;
-    count += 1;
-    typeTimer = setTimeout(typeNext, count === first.length + 1 ? 155 : 49);
+
+  const frames = [[90, 0, 0]];
+  for (let count = 1; count <= total; count += 1) {
+    const pause = count === first.length ? 180 : count === total ? 535 : 55;
+    frames.push([pause, count, count <= first.length ? 0 : 1]);
   }
-  typeNext();
+  frames.push([410, total, -1, true]);
+  for (let count = total - 1; count >= prefixEnd; count -= 1) {
+    frames.push([count === prefixEnd ? 115 : 45, count, 1]);
+  }
+  for (let count = prefixEnd + 1; count <= total; count += 1) {
+    frames.push([count === total ? 260 : 84, count, 1]);
+  }
+  frames.push([0, total, -1]);
+
+  let index = 0;
+  function nextFrame() {
+    const [delay, count, caret, selected] = frames[index++];
+    applyFrame(count, caret, selected);
+    if (index < frames.length) typeTimer = setTimeout(nextFrame, delay);
+  }
+  nextFrame();
 }
 
 function renderLanguage(animate = false) {
@@ -395,9 +411,10 @@ function renderLanguage(animate = false) {
 }
 for (const button of languageOptions) {
   button.addEventListener('click', () => {
+    const switched = language !== button.dataset.language;
     language = button.dataset.language;
     try { localStorage.setItem(languageKey, language); } catch {}
-    renderLanguage();
+    renderLanguage(switched);
     languagePanel.open = false;
     byId('language-label').focus();
   });
@@ -460,14 +477,12 @@ document.addEventListener('keydown', event => {
     if (panel.contains(document.activeElement)) panel.querySelector('summary').focus();
   }
 });
-let firstVisit = true;
-try {
-  firstVisit = !sessionStorage.getItem('clyk.web.seen-intro');
-  sessionStorage.setItem('clyk.web.seen-intro', '1');
-} catch {}
-renderLanguage(firstVisit);
+renderLanguage(true);
 applyFilters();
 reducedMotion.addEventListener('change', () => renderHeadline(false));
+addEventListener('pageshow', event => {
+  if (event.persisted) renderHeadline(true);
+});
 
 const reveal = new IntersectionObserver(entries => {
   for (const entry of entries) {
