@@ -38,9 +38,10 @@ em{font-style:normal;color:var(--violet)}
 .mast-cluster.has-glass>.mast-glass{
   display:block;
   clip-path:url(#mast-glass-shape);
-  background:linear-gradient(160deg,#e5d2ff12 0%,transparent 57%,#140c1b38 100%),#382a46ef;
-  -webkit-backdrop-filter:blur(19px) saturate(1.45) brightness(.88);
-  backdrop-filter:blur(19px) saturate(1.45) brightness(.88);
+  background:#382a46;
+  background:linear-gradient(180deg,#ffffff25 0%,#e5d2ff08 28%,transparent 58%,#ffffff0e 91%,#ffffff28 100%),linear-gradient(115deg,#e5d2ff12,transparent 42%,#140c1b20),#382a469e;
+  -webkit-backdrop-filter:blur(23px) saturate(1.48) brightness(.92);
+  backdrop-filter:blur(23px) saturate(1.48) brightness(.92);
 }
 .mast-cluster.has-glass>:is(.brand-chip,.nav-panel,.language-panel){background:transparent;border-color:transparent}
 .mast-cluster.has-glass>:is(.nav-panel,.language-panel,.request-link)::before{display:none}
@@ -542,3 +543,24 @@ html{touch-action:manipulation}
 .footer-links a{line-height:1.5}
 @media(max-width:860px){.hero-wrap{gap:26px}.finder{gap:12px}.road-step{align-items:start}}
 @media(prefers-reduced-motion:reduce){.service-card,.hero-actions>.button{transition:none!important}.service-card:hover,.service-card:focus-within,.button:hover{transform:none}}
+
+/* Optical finish only: preserve every original capsule, bridge, gap and dimension. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .mast-cluster.has-glass .mast-glass{box-shadow:inset 0 1px 1px #ffffff3d,inset 0 -1px 1px #ffffff20}
+ .mast-cluster.has-glass>.account-icon{background:linear-gradient(155deg,#ffffff18,transparent 55%,#ffffff0a),#30233c99;-webkit-backdrop-filter:blur(23px) saturate(1.48);backdrop-filter:blur(23px) saturate(1.48);box-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 0 #ffffff14,0 4px 12px #11081925}
+ .mast-cluster.has-glass>.account-icon:is(:hover,:focus-visible){background:#e4ff64}
+ .mast-cluster.has-glass .mast-inner nav{box-shadow:none}
+ .mast-cluster.has-glass>.nav-panel>nav{border-color:#ffffff32;box-shadow:inset 0 1px 0 #ffffff21,inset 0 -1px 0 #ffffff0e}
+ .mast-cluster.has-glass nav a[aria-current]{box-shadow:inset 0 1px 1px #ffffffad,0 2px 7px #11081925}
+ .mast-cluster.has-glass :is(.request-label,.request-arrow){box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 0 #12111619}
+ .mast-cluster.has-glass .language-options{background:#231b2bdc;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .mast-cluster.has-glass>.mast-glass{background:#382a46}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .mast-cluster.has-glass>.mast-glass{background:#382a46;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .mast-cluster.has-glass>.account-icon{background:#30233c;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .mast-cluster.has-glass>.account-icon:is(:hover,:focus-visible){background:#e4ff64}
+ .mast-cluster.has-glass .language-options{background:#231b2b;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
