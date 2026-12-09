@@ -1,3 +1,4 @@
+import {accessContext,principalFromRows} from '../lib/permissions.mjs';
 import {auditAction,auditList} from '../lib/audit.mjs';
 import {notificationsFor} from '../lib/notifications.mjs';
 import {adminOverview} from '../lib/admin.mjs';
@@ -87,10 +88,10 @@ async function profile(idToken,fields,edit=false,photo=null){
   const now=new Date().toISOString();
   row=[u.localId,u.localId,fields.first,fields.last,u.email,fields.phone,fields.province,'user','active','',String(!!u.emailVerified),now,now,now];
   await appendRows('Users','A1:N1000',[row]);
- }else{row=rows[ix]; if(row[8]!=='active')throw Object.assign(new Error('inactive'),{status:403}); if(edit){if(!fields)throw new Error('fields'); await updateRows('Users','C'+(ix+1)+':G'+(ix+1),[[fields.first,fields.last,row[4],fields.phone,fields.province]]); await updateRows('Users','M'+(ix+1),[[new Date().toISOString()]]); row=[...row]; row[2]=fields.first;row[3]=fields.last;row[5]=fields.phone;row[6]=fields.province;}}
+ }else{row=rows[ix]; principalFromRows(u,rows.slice(1)); if(edit){if(!fields)throw new Error('fields'); await updateRows('Users','C'+(ix+1)+':G'+(ix+1),[[fields.first,fields.last,row[4],fields.phone,fields.province]]); await updateRows('Users','M'+(ix+1),[[new Date().toISOString()]]); row=[...row]; row[2]=fields.first;row[3]=fields.last;row[5]=fields.phone;row[6]=fields.province;}}
  if(ix>=0&&String(row[10]).toLowerCase()!==String(!!u.emailVerified)){await updateRows('Users','K'+(ix+1),[[String(!!u.emailVerified)]]);}
  if(photo){if(ix<0)throw new Error('profile missing');const id=await uploadProfilePhoto(u.localId,photo);await updateRows('Users','J'+(ix+1),[[id]]);row=[...row];row[9]=id;}
- return {has_photo:!!row[9],first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
+ return {role:row[7],is_admin:row[7]==='admin'&&u.emailVerified===true,has_photo:!!row[9],first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
 }
 async function audited(identity,b,fn){try{const result=await fn();await auditAction(identity,b,'success',result?.booking?.id||result?.business?.id||result?.service?.id||result?.vehicle?.id);return result;}catch(e){await auditAction(identity,b,'failed');throw e;}}
 export default async function handler(req,res){
@@ -104,6 +105,7 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
+ if(req.query?.access==='1')return res.status(200).json(await accessContext(await verifiedIdentity(t)));
  if(req.query?.audit==='1')return res.status(200).json(await auditList(await verifiedIdentity(t)));
  if(req.query?.notifications==='1')return res.status(200).json(await notificationsFor(await verifiedIdentity(t)));
  if(req.query?.admin_overview==='1')return res.status(200).json(await adminOverview(await verifiedIdentity(t)));
@@ -114,9 +116,9 @@ export default async function handler(req,res){
  if(req.query?.photo==='1'){
  const u=await verifiedIdentity(t);
  const rows=await readRows('Users','A1:N1000');if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');
- const matches=rows.slice(1).filter(r=>r[1]===u.localId);
- if(matches.length!==1||matches[0][8]!=='active'||!matches[0][9])return res.status(404).end();
- const bytes=await readProfilePhoto(u.localId,matches[0][9]);res.setHeader('Content-Type','image/jpeg');return res.status(200).send(bytes);
+ const principal=principalFromRows(u,rows.slice(1));
+ if(!principal.row[9])return res.status(404).end();
+ const bytes=await readProfilePhoto(u.localId,principal.row[9]);res.setHeader('Content-Type','image/jpeg');return res.status(200).send(bytes);
  }
  return res.status(200).json({profile:await profile(t)});
  }
