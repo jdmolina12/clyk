@@ -137,19 +137,21 @@ function serviceCard(s){
  card.append(top,make('h3','',s.name),make('p','service-shop',s.business_name+' · '+s.district),make('p','service-description',s.description),bottom);return card;
 }
 function renderShowcase(){
- const target=byId('showcase-results');
- const terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
- const ordered=[...showcaseServices].sort((a,b)=>Number(b.province===province.value)-Number(a.province===province.value));
- const matches=ordered.filter(s=>(category==='all'||s.category_slug===category)&&terms.every(t=>normalize([s.name,s.business_name,s.province,s.district].join(' ')).includes(t)));
+ const target=byId('showcase-results'),terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+ const grouped=new Map();
+ for(const s of showcaseServices){if(!grouped.has(s.business_id))grouped.set(s.business_id,[]);grouped.get(s.business_id).push(s);}
+ const groups=[...grouped.values()].sort((a,b)=>Number(b[0].province===province.value)-Number(a[0].province===province.value));
  target.replaceChildren();
- for(const s of matches){
- const card=make('article','service-card showcase-card');
- const top=make('div','service-top');const cat=categories.find(x=>x.id===s.category_slug);
- top.append(make('span','service-category',cat?say(cat.name,cat.en):s.category_slug),make('span','showcase-label',say('Ejemplo','Demo')));
- const bottom=make('div','service-end');bottom.append(make('span','service-price',money(s.price)),make('span','showcase-duration',s.duration_minutes+' min'));
- card.append(top,make('h3','',s.business_name),make('p','service-shop',s.district+' · '+s.province),make('p','service-description',s.name),bottom);target.append(card);
+ for(const group of groups){
+ const s=group[0];if(!group.some(x=>(category==='all'||x.category_slug===category)&&terms.every(t=>normalize([x.name,x.business_name,x.province,x.district].join(' ')).includes(t))))continue;
+ const card=make('article','service-card showcase-card'),top=make('div','service-top'),cat=categories.find(x=>x.id===s.category_slug);
+ top.append(make('span','service-category',cat?say(cat.name,cat.en):s.category_slug),make('span','showcase-label',say('Demostración','Demo')));
+ const offerings=make('div','showcase-offerings');
+ for(const item of group){const row=make('div','showcase-service-row');row.append(make('span','',item.name),make('strong','',money(item.price)));offerings.append(row);}
+ const bottom=make('div','service-end');bottom.append(make('span','showcase-duration',group.length+say(' servicios',' services')),businessLink(say('Ver comercio','View business'),'/demo?business_id='+encodeURIComponent(s.business_id),'button button-lime'));
+ card.append(top,make('h3','',s.business_name),make('p','service-shop',s.district+' · '+s.province),offerings,bottom);target.append(card);
  }
- if(!matches.length)target.append(make('p','empty',say('No hay ejemplos con estos filtros.','No examples match these filters.')));
+ if(!target.children.length)target.append(make('p','empty',say('No hay ejemplos con estos filtros.','No examples match these filters.')));
 }
 function renderResults(){
  renderShowcase();
