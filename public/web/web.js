@@ -173,6 +173,7 @@ function showToast(text) {
 options(province, provinces);
 const requestedProvince = new URLSearchParams(location.search).get('provincia');
 province.value = provinces.includes(requestedProvince) ? requestedProvince : 'Panamá';
+search.value=(new URLSearchParams(location.search).get('buscar')||'').slice(0,100);
 filters.append(...categories.map(item => {
   const button = make('button', 'filter', item.name);
   button.type = 'button';
