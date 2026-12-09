@@ -18,6 +18,7 @@
 
 
   <script defer src="/web/web-map.js"></script>
+  <script defer src="/web/hero-vehicle.js"></script>
 </head>
 <body>
   <a class="skip" href="#main"><span data-copy="skip">Saltar al contenido</span></a>
@@ -27,7 +28,7 @@
       <div class="mast-cluster">
         <a class="wordmark brand-chip" href="#inicio" aria-label="Clyk, inicio" data-copy-aria-label="homeLabel"><img src="/web/web-assets/clyk-dark.webp" width="103" height="33" alt="Clyk"></a>
         <details class="nav-panel" open>
-          <summary><span class="menu-icon" aria-hidden="true">☰</span><span data-copy="menu">Menú</span></summary>
+          <summary><span class="menu-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span data-copy="menu">Menú</span></summary>
           <nav aria-label="Navegación principal" data-copy-aria-label="navigation">
             <a href="#inicio" aria-current="location" data-copy="home">Inicio</a><a href="#servicios" data-copy="services">Servicios</a><a href="#como-funciona" data-copy="how">Cómo funciona</a><a href="#mapa">Clyk Map</a><a href="#preguntas" data-copy="help">Ayuda</a>
           </nav>
@@ -64,16 +65,16 @@
           </h1>
           <p class="hero-description"><span data-copy="heroIntro">Encuentra lavados, detailing y talleres cerca de ti. Compara servicios y elige cuándo llevar tu carro.</span></p>
           <div class="hero-actions">
-            <a class="button button-lime" href="#servicios"><span data-copy="explore">Explorar servicios</span> <span aria-hidden="true">↗</span></a>
+            <a class="button button-lime" href="#servicios"><span data-copy="explore">Explorar servicios</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
             <button class="button hero-secondary" type="button" data-locate><span aria-hidden="true" class="location-pin"></span><span data-copy="nearMe">Cerca de mí</span></button>
           </div>
         </div>
-        <figure class="hero-art">
-          <img class="hero-image" src="/web/web-assets/hero-clyk.webp" alt="Crossover grafito en un estudio de detailing con luz violeta" data-copy-alt="heroAlt" width="1536" height="1024" fetchpriority="high">
+        <figure class="hero-art" id="hero-art">
+          <img class="hero-image" src="/web/web-assets/hero-garage.svg" alt="Ilustración automotriz de Clyk" width="1536" height="1024" fetchpriority="high">
           <span class="frame-corner corner-top" aria-hidden="true"></span><span class="frame-corner corner-bottom" aria-hidden="true"></span>
-          <figcaption><img src="/web/web-assets/clyk-04.svg" width="62" height="62" alt=""><span><strong><span data-copy="careNearby">El cuidado empieza cerca.</span></strong><small><span data-copy="tenProvinces">Explora las 10 provincias</span></small></span></figcaption>
+          <figcaption id="hero-caption"><img src="/web/web-assets/clyk-04.svg" width="62" height="62" alt=""><span><strong><span data-copy="careNearby">El cuidado empieza cerca.</span></strong><small><span data-copy="tenProvinces">Explora las 10 provincias</span></small></span></figcaption>
         </figure>
-        <a class="hero-scroll" href="#servicios" aria-label="Desplazarse a los servicios" data-copy-aria-label="scrollLabel"><span aria-hidden="true">↓</span> <span data-copy="scrollExplore">Desliza para explorar</span></a>
+        <a class="hero-scroll" href="#servicios" aria-label="Desplazarse a los servicios" data-copy-aria-label="scrollLabel"><svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg> <span data-copy="scrollExplore">Desliza para explorar</span></a>
       </div>
     </section>
 
@@ -91,7 +92,7 @@
         <form class="finder" role="search">
           <label><span><span data-copy="province">Provincia</span></span><select id="province" name="provincia" aria-label="Provincia" data-copy-aria-label="province"></select></label>
           <label><span><span data-copy="searchLabel">Buscar un servicio</span></span><input type="search" id="search" name="buscar" placeholder="Ej. lavado, llantas o Costa Verde" data-copy-placeholder="searchPlaceholder" maxlength="100"></label>
-          <button class="button button-dark" type="submit"><span data-copy="search">Buscar</span> <span aria-hidden="true">↗</span></button>
+          <button class="button button-dark" type="submit"><span data-copy="search">Buscar</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></button>
         </form>
         <div class="filters" id="filters" aria-label="Categorías de servicio" data-copy-aria-label="categories" role="group"></div>
         <div class="catalog-account-actions">
@@ -101,7 +102,7 @@
         
         <div class="results-meta"><p id="results-status" role="status"></p></div>
         <div class="results" id="results"></div>
-        <div class="more"><button type="button" class="button button-outline" id="show-more" hidden><span data-copy="more">Ver más servicios</span> <span aria-hidden="true">↓</span></button></div>
+        <div class="more"><button type="button" class="button button-outline" id="show-more" hidden><span data-copy="more">Ver más servicios</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button></div>
       </div>
     </section>
 
@@ -116,7 +117,7 @@
           <li class="road-step"><span class="marker">02</span><div><h3><span data-copy="compare">Compara opciones.</span></h3><p><span data-copy="compareIntro">Revisa qué incluye el servicio, cuánto tarda y su precio publicado.</span></p></div></li>
           <li class="road-step"><span class="marker">03</span><div><h3><span data-copy="schedule">Solicita tu reserva.</span></h3><p><span data-copy="scheduleIntro">Registra tu carro y elige la hora. El comercio confirma tu solicitud.</span></p></div></li>
         </ol>
-        <a class="button button-lime" href="#servicios"><span data-copy="searchLabel">Buscar un servicio</span> <span aria-hidden="true">↗</span></a>
+        <a class="button button-lime" href="#servicios"><span data-copy="searchLabel">Buscar un servicio</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
       </div>
     </section>
 
@@ -128,9 +129,9 @@
             <button type="button" id="map-nearby" class="map-legend" aria-controls="clyk-map" disabled><img src="/web/web-assets/map-pin-lime.svg" alt="" width="28" height="28"><span data-copy="mapLegend">Comercios en Clyk</span></button>
             <div id="map-controls" class="map-controls" role="group" aria-label="Controles del mapa" data-copy-aria-label="mapControls" hidden>
               <button type="button" id="map-locate" aria-label="Mi ubicación" data-copy-aria-label="mapLocate"><span class="map-location-icon" aria-hidden="true"></span></button>
-              <button type="button" id="map-reset" aria-label="Recentrar mapa" data-copy-aria-label="mapReset">◎</button>
-              <button type="button" id="map-zoom-in" aria-label="Acercar mapa" data-copy-aria-label="mapZoomIn">+</button>
-              <button type="button" id="map-zoom-out" aria-label="Alejar mapa" data-copy-aria-label="mapZoomOut">−</button>
+              <button type="button" id="map-reset" aria-label="Recentrar mapa" data-copy-aria-label="mapReset"><svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+              <button type="button" id="map-zoom-in" aria-label="Acercar mapa" data-copy-aria-label="mapZoomIn"><svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button type="button" id="map-zoom-out" aria-label="Alejar mapa" data-copy-aria-label="mapZoomOut"><svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
             </div>
           </div>
           <p id="map-location-status" class="map-location-status" role="status" hidden></p>
@@ -171,12 +172,12 @@
     <div class="wrap">
       <div class="footer-main reveal">
         <div><p class="overline"><span class="signal"></span> <span data-copy="made">Hecho para Panamá</span></p><h2 class="headline-react"><span data-copy="footerFirst">Todo empieza</span><br><span data-copy="footerAccent">con un</span> <em>Clyk.</em></h2></div>
-        <a class="button button-lime" href="#servicios"><span data-copy="explore">Explorar servicios</span> <span aria-hidden="true">↗</span></a>
+        <a class="button button-lime" href="#servicios"><span data-copy="explore">Explorar servicios</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
       </div>
       <div class="footer-bar">
         <a class="wordmark" href="#inicio" aria-label="Clyk, inicio" data-copy-aria-label="homeLabel"><img src="/web/web-assets/clyk-dark.webp" width="103" height="33" alt="Clyk"></a>
-        <p><span data-copy="footerBrand">Clyk · Panamá</span></p>
-        <a href="#inicio"><span data-copy="top">Volver arriba</span> <span aria-hidden="true">↑</span></a>
+        
+        <a href="#inicio"><span data-copy="top">Volver arriba</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></a>
       </div>
     </div>
   <nav class="footer-links wrap" aria-label="Información y accesos"><div><strong data-copy="services">Servicios</strong><a href="#servicios" data-copy="explore">Explorar servicios</a><a href="#mapa">Clyk Map</a><a href="/mis-reservas" data-copy="myRequests">Mis reservas</a></div><div><strong data-copy="accountAccess">Mi cuenta</strong><a href="/login" data-copy="accountSignIn">Iniciar sesión</a><a href="/register" data-copy="accountCreate">Crear cuenta</a><a href="/login#business-section" data-copy="merchantJoin">Registrar mi comercio</a></div><div><strong data-copy="help">Ayuda</strong><a href="#preguntas" data-copy="faqFirst">Preguntas</a><a href="/privacidad.html" data-copy="privacyLink">Privacidad</a><a href="/terminos.html" data-copy="termsLink">Términos de servicio</a></div></nav></footer>
