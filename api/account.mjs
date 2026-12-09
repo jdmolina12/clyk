@@ -97,6 +97,7 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
+ if(req.query?.business_admin==='1'){const u=await verifiedIdentity(t);return res.status(200).json(await businessesFor(u,{action:'business_admin_list'}));}
  if(req.query?.businesses==='1'){const u=await verifiedIdentity(t);return res.status(200).json(await businessesFor(u));}
  if(req.query?.vehicles==='1'){const u=await verifiedIdentity(t);return res.status(200).json(await vehiclesFor(u.localId));}
  if(req.query?.photo==='1'){
@@ -111,12 +112,12 @@ export default async function handler(req,res){
  if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método no permitido.'});}
  if(!req.headers['content-type']?.startsWith('application/json')||!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
- if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','business_create'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
+ if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','business_create','business_review','business_edit'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
  const subject=['login','register','reset_password'].includes(b.action)?clean(b.email,254).toLowerCase():'';
- const limit=allowAction((b.action.startsWith('vehicles_')||b.action==='business_create')?'update':b.action,clientIp(req),subject);
+ const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_'))?'update':b.action,clientIp(req),subject);
  if(!limit.ok){res.setHeader('Retry-After',String(limit.retryAfter));return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});}
  if(b.action!=='photo'&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
- if(b.action==='business_create'){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await businessesFor(u,b));}
+ if(b.action.startsWith('business_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await businessesFor(u,b));}
  if(b.action.startsWith('vehicles_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await vehiclesFor(u.localId,b));}
  if(b.action==='reset_password'){
  const email=clean(b.email,254).toLowerCase();
