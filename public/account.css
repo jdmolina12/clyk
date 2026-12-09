@@ -32,3 +32,5 @@ label{font-size:13px;font-weight:600;gap:7px;margin:14px 0}input,select,textarea
 .application-block{border:1px solid #38363f;border-radius:12px;padding:16px;margin:18px 0}.application-block h4{margin:0 0 10px;color:#d6fa60}.identity-review{border:1px solid #4d4b56;border-radius:12px;padding:16px;margin:16px 0}.identity-review img{display:block;width:100%;max-width:540px;height:auto;object-fit:contain;margin:10px 0 18px;border-radius:8px}.identity-review p{overflow-wrap:anywhere}
 
 .vehicle-photo-panel{display:grid;gap:12px;margin-top:14px;padding:14px;border:1px solid #ffffff26;border-radius:14px}.vehicle-photo-panel input[type=file]{max-width:100%;width:100%;min-width:0}.vehicle-photo-panel p{overflow-wrap:anywhere;font-size:.85rem}
+
+.demo-edit-form{display:grid;gap:12px;margin-top:16px}.demo-edit-form fieldset{min-width:0;border:1px solid #ffffff28}.demo-admin-logo{width:90px;height:90px;object-fit:contain;border-radius:14px;background:#fff}.demo-edit-form input[type=file]{max-width:100%}
