@@ -286,7 +286,7 @@ function renderResults() {
   const label = matching.length === 1 ? say(' servicio', ' service') : say(' servicios', ' services');
   const place = nearbyDistances ? say(' cerca de ti', ' near you') : say(' en ', ' in ') + province.value;
   const businessCount = businesses === 1 ? say('1 comercio', '1 business') : businesses + say(' comercios', ' businesses');
-  byId('results-status').textContent = (matching.length === 0 && businesses ? businessCount : matching.length + label) + place;
+  byId('results-status').textContent = (matching.length === 0 && businesses && !liveCount ? businessCount : (matching.length+liveCount) + (matching.length+liveCount===1?say(' servicio',' service'):say(' servicios',' services'))) + place;
   byId('demo-label').hidden = matching.length === 0;
   if (matching.length) {
     results.replaceChildren(...matching.slice(0, limit).map(serviceCard));
