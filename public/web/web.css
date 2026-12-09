@@ -564,3 +564,19 @@ html{touch-action:manipulation}
  .mast-cluster.has-glass>.account-icon:is(:hover,:focus-visible){background:#e4ff64}
  .mast-cluster.has-glass .language-options{background:#231b2b;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* PR 51: optical navigation unchanged; improve viewport clearance and icon layout. */
+.mast-inner{width:calc(100% - 40px);max-width:1280px}
+.ui-icon{display:inline-block;width:1.15em;height:1.15em;flex:none;vertical-align:middle}
+.hero-scroll>.ui-icon{width:30px;height:30px;padding:7px;border:1px solid #ffffff42;border-radius:50%}
+.footer-bar{border-top:1px solid #ffffff32;padding-block:24px;justify-content:space-between}
+.footer-links{border-top:0;padding-top:12px}
+.footer-bar>a:last-child{display:inline-flex;align-items:center;gap:7px;margin-left:auto}
+.hero-art .hero-image{object-fit:cover}
+.hero-art[data-vehicle-photo] .hero-image{object-fit:contain;transform:none}
+.hero-art[data-vehicle-photo]{background:#191021}
+.hero-art figcaption{max-width:calc(100% - 40px)}
+.hero-art figcaption strong{overflow-wrap:anywhere}
+@media(max-width:860px){.mast-inner{width:calc(100% - 24px)}}
+@media(max-width:360px){.mast-inner{width:calc(100% - 16px)}.mast-cluster{--nav-gap:3px}.mast-inner .brand-chip,.mast-inner summary{padding-inline:5px}}
+@media(max-width:490px){.footer-bar .wordmark{display:inline-flex}.hero-art figcaption{max-width:calc(100% - 22px)}}
