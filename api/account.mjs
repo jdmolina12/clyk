@@ -1,3 +1,4 @@
+import {notificationsFor} from '../lib/notifications.mjs';
 import {adminOverview} from '../lib/admin.mjs';
 import {bookingsFor} from '../lib/bookings.mjs';
 import {schedulesFor} from '../lib/availability.mjs';
@@ -101,6 +102,7 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
+ if(req.query?.notifications==='1')return res.status(200).json(await notificationsFor(await verifiedIdentity(t)));
  if(req.query?.admin_overview==='1')return res.status(200).json(await adminOverview(await verifiedIdentity(t)));
  if(req.query?.business_image==='1'){const u=await verifiedIdentity(t);const d=await businessesFor(u,{action:'business_image_read',id:req.query.id,kind:req.query.kind});res.setHeader('Content-Type','image/jpeg');return res.status(200).send(d.bytes);}
  if(req.query?.business_admin==='1'){const u=await verifiedIdentity(t);return res.status(200).json(await businessesFor(u,{action:'business_admin_list'}));}
@@ -118,11 +120,12 @@ export default async function handler(req,res){
  if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método no permitido.'});}
  if(!req.headers['content-type']?.startsWith('application/json')||!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
- if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','business_create','business_review','business_edit','business_image','service_list','service_create','service_update','service_status','schedule_list','schedule_save','schedule_remove','booking_list','booking_create','booking_cancel','booking_merchant_list','booking_merchant_status'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
+ if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','business_create','business_review','business_edit','business_image','service_list','service_create','service_update','service_status','schedule_list','schedule_save','schedule_remove','booking_list','booking_create','booking_cancel','booking_merchant_list','booking_merchant_status','notification_read'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
  const subject=['login','register','reset_password'].includes(b.action)?clean(b.email,254).toLowerCase():'';
- const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_')||b.action.startsWith('schedule_')||b.action.startsWith('booking_'))?'update':b.action,clientIp(req),subject);
+ const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_')||b.action.startsWith('schedule_')||b.action.startsWith('booking_')||b.action.startsWith('notification_'))?'update':b.action,clientIp(req),subject);
  if(!limit.ok){res.setHeader('Retry-After',String(limit.retryAfter));return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});}
  if(!['photo','business_image'].includes(b.action)&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(b.action==='notification_read'){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await notificationsFor(await verifiedIdentity(session),b));}
  if(b.action.startsWith('booking_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await bookingsFor(await verifiedIdentity(session),b));}
  if(b.action.startsWith('schedule_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await schedulesFor(await verifiedIdentity(session),b));}
  if(b.action.startsWith('service_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await servicesFor(await verifiedIdentity(session),b));}
