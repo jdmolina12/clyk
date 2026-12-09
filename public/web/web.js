@@ -136,7 +136,23 @@ function serviceCard(s){
  const bottom=make('div','service-end');bottom.append(make('span','service-price',money(s.price)),businessLink(say('Solicitar reserva','Request booking'),'/reservar?service_id='+encodeURIComponent(s.id),'button button-lime'));
  card.append(top,make('h3','',s.name),make('p','service-shop',s.business_name+' · '+s.district),make('p','service-description',s.description),bottom);return card;
 }
+function renderShowcase(){
+ const target=byId('showcase-results');
+ const terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+ const ordered=[...showcaseServices].sort((a,b)=>Number(b.province===province.value)-Number(a.province===province.value));
+ const matches=ordered.filter(s=>(category==='all'||s.category_slug===category)&&terms.every(t=>normalize([s.name,s.business_name,s.province,s.district].join(' ')).includes(t)));
+ target.replaceChildren();
+ for(const s of matches){
+ const card=make('article','service-card showcase-card');
+ const top=make('div','service-top');const cat=categories.find(x=>x.id===s.category_slug);
+ top.append(make('span','service-category',cat?say(cat.name,cat.en):s.category_slug),make('span','showcase-label',say('Ejemplo','Demo')));
+ const bottom=make('div','service-end');bottom.append(make('span','service-price',money(s.price)),make('span','showcase-duration',s.duration_minutes+' min'));
+ card.append(top,make('h3','',s.business_name),make('p','service-shop',s.district+' · '+s.province),make('p','service-description',s.name),bottom);target.append(card);
+ }
+ if(!matches.length)target.append(make('p','empty',say('No hay ejemplos con estos filtros.','No examples match these filters.')));
+}
 function renderResults(){
+ renderShowcase();
  const terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
  const matching=liveServices.filter(s=>(nearbyDistances?nearbyDistances.has(s.business_id):s.province===province.value)&&(category==='all'||s.category_slug===category)&&terms.every(t=>normalize([s.name,s.description,s.business_name,s.district,s.category_name,s.address].join(' ')).includes(t)));
  if(nearbyDistances)matching.sort((a,b)=>nearbyDistances.get(a.business_id)-nearbyDistances.get(b.business_id));
