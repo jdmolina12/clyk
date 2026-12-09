@@ -20,3 +20,5 @@ label{font-size:13px;font-weight:600;gap:7px;margin:14px 0}input,select,textarea
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 
 .merchant-link{display:inline-flex;align-items:center;margin:10px 12px 10px 0;padding:10px 16px;border:1px solid #4d4b56;border-radius:10px;text-decoration:none}#merchant-edit{max-width:640px;margin-top:24px}#merchant-edit textarea{width:100%;background:#121116;color:white;font:inherit;resize:vertical}#merchant-status{color:#f0d7a9}
+
+.merchant-images{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin:18px 0}.merchant-images img{display:block;object-fit:cover;border-radius:12px}.merchant-logo{width:90px;height:90px}.merchant-cover{width:100%;height:130px}@media(max-width:600px){.merchant-images{grid-template-columns:1fr}}
