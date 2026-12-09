@@ -29,15 +29,14 @@ try {
 const say = (spanish, english) => language === 'en' ? english : spanish;
 const numberLocale = () => say('es-PA', 'en-US');
 const money = price => new Intl.NumberFormat(numberLocale(), {style: 'currency', currency: 'USD'}).format(price);
-const serviceCopy = service => language === 'en' ? englishServices[service.id] : [service.name, service.title, service.detail];
+
 const panamaDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'America/Panama', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 const formatDate = value => new Intl.DateTimeFormat(numberLocale(), {dateStyle: 'medium', timeZone: 'America/Panama'}).format(value);
 const normalize = text => text.toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu, '');
-const provinces = [...new Set(merchantCatalog.map(([name]) => name))];
-const serviceByKey = new Map(demoServices.map(service => [service.key, service]));
-const categories = [{id: 'all', name: 'Todos'}, ...serviceTypes];
+const provinces=['Bocas del Toro','Chiriquí','Coclé','Colón','Darién','Herrera','Los Santos','Panamá','Panamá Oeste','Veraguas'];
+const categories=[{id:'all',name:'Todos',en:'All'},{id:'car-wash',name:'Lavados',en:'Car washes'},{id:'detailing',name:'Detailing',en:'Detailing'},{id:'workshops',name:'Talleres',en:'Workshops'},{id:'tires',name:'Llantas',en:'Tires'},{id:'batteries',name:'Baterías',en:'Batteries'},{id:'oil-change',name:'Aceite',en:'Oil change'},{id:'accessories',name:'Accesorios',en:'Accessories'}];
 
 let category = 'all';
 let limit = pageSize;
@@ -93,8 +92,7 @@ async function requestLocation({scroll = false} = {}) {
     longitude: Math.round(location.longitude * 100) / 100,
   };
   nearbyDistances = location.status === 'nearby' ? nearbyCatalogDistances(searchOrigin, [
-    ...Object.entries(catalogAreaCenters),
-    ...localBusinesses.map(business => [business.id, business.coordinates]),
+    ...liveMapBusinesses().map(business => [business.id, business.coordinates]),
   ]) : undefined;
   finishLocation(location.status);
   publishVisitorLocation(location);
@@ -123,190 +121,39 @@ function options(select, values) {
   select.replaceChildren(...values.map(value => new Option(value, value)));
 }
 
-function serviceCard(service) {
-  const [name, title, detail] = serviceCopy(service);
-  const card = make('article', 'service-card');
-  const top = make('div', 'service-top');
-  const bottom = make('div', 'service-end');
-  const action = make('button', 'button button-outline', say('Reservar ↗', 'Book ↗'));
-  action.type = 'button';
-  action.dataset.service = service.key;
-  action.setAttribute('aria-label', say('Reservar ' + title + ' en ', 'Book ' + title + ' at ') + service.shop);
-  top.append(make('span', 'service-category', name), make('span', 'service-time', service.minutes + ' min'));
-  bottom.append(make('span', 'service-price', money(service.price)), action);
-  const shop = make('p', 'service-shop', service.shop + ' · ' + service.town);
-  if (nearbyDistances) {
-    const distance = Math.round(nearbyDistances.get(service.town));
-    const label = distance === 0 ? say('Zona a menos de 1 km', 'Area less than 1 km away')
-      : say('Zona a unos ', 'Area about ') + distance + ' km';
-    shop.append(make('span', 'service-distance', label));
-  }
-  card.append(top, make('h3', '', title), shop, make('p', 'service-description', detail), bottom);
-  return card;
+function businessLink(label,href,className=''){const a=make('a',className,label);a.href=href;return a;}
+let liveServices=[],liveCatalogFailed=false,liveCatalogLoading=true;
+function liveMapBusinesses(){
+ const grouped=new Map();
+ for(const s of liveServices){if(!Array.isArray(s.coordinates)||s.coordinates.length!==2||!s.coordinates.every(Number.isFinite))continue;
+ if(!grouped.has(s.business_id))grouped.set(s.business_id,{id:s.business_id,name:s.business_name,province:s.province,area:s.district,address:[s.address,s.address],coordinates:s.coordinates,logo:'/web/web-assets/clyk-icono-lima.png',hours:['Consulta disponibilidad por servicio','Check availability by service'],services:[]});
+ grouped.get(s.business_id).services.push({title:[s.name,s.name]});}
+ return [...grouped.values()];
 }
-
-function businessLink(label, href, className = '') {
-  const link = make('a', className, label);
-  link.href = href;
-  return link;
+function serviceCard(s){
+ const card=make('article','service-card');card.dataset.businessId=s.business_id;
+ const top=make('div','service-top');top.append(make('span','service-category',s.category_name),make('span','service-time',s.duration_minutes+' min'));
+ const bottom=make('div','service-end');bottom.append(make('span','service-price',money(s.price)),businessLink(say('Solicitar reserva','Request booking'),'/reservar?service_id='+encodeURIComponent(s.id),'button button-lime'));
+ card.append(top,make('h3','',s.name),make('p','service-shop',s.business_name+' · '+s.district),make('p','service-description',s.description),bottom);return card;
 }
-
-function businessRates(items) {
-  const rates = make('dl', 'business-rates');
-  const quote = say('Tarifa por confirmar', 'Price pending');
-  for (const {label, amount} of items) {
-    const row = make('div', 'business-rate');
-    row.append(
-      make('dt', '', say(...label)),
-      make('dd', amount === null ? 'quote' : '', amount === null ? quote : 'B/. ' + amount.toFixed(2)),
-    );
-    rates.append(row);
-  }
-  return rates;
+function renderResults(){
+ const terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+ const matching=liveServices.filter(s=>(nearbyDistances?nearbyDistances.has(s.business_id):s.province===province.value)&&(category==='all'||s.category_slug===category)&&terms.every(t=>normalize([s.name,s.description,s.business_name,s.district,s.category_name,s.address].join(' ')).includes(t)));
+ if(nearbyDistances)matching.sort((a,b)=>nearbyDistances.get(a.business_id)-nearbyDistances.get(b.business_id));
+ const place=nearbyDistances?say(' cerca de ti',' near you'):say(' en ',' in ')+province.value;
+ byId('results-status').textContent=liveCatalogLoading?say('Cargando servicios…','Loading services…'):matching.length+(matching.length===1?say(' servicio',' service'):say(' servicios',' services'))+place;
+ if(matching.length)results.replaceChildren(...matching.slice(0,limit).map(serviceCard));
+ else {const empty=make('div','empty');empty.append(make('p','',liveCatalogLoading?say('Cargando catálogo…','Loading catalog…'):liveCatalogFailed?say('No pudimos cargar los servicios. Intenta nuevamente.','Unable to load services. Try again.'):nearbyDistances?say('No hay servicios con ubicación registrada en este radio. Puedes elegir una provincia.','No services with a registered location in this radius. Choose a province.'):say('No hay servicios publicados con estos filtros.','No published services match these filters.')));
+ if(liveCatalogFailed){const retry=make('button','button button-outline',say('Reintentar','Retry'));retry.type='button';retry.onclick=loadLiveCatalog;empty.append(retry);}
+ else if(!liveCatalogLoading){const reset=make('button','button button-outline',say('Quitar filtros','Clear filters'));reset.type='button';reset.dataset.reset='';empty.append(reset);}results.replaceChildren(empty);}
+ showMore.hidden=matching.length<=limit;
 }
-
-let catalogVehicle;
-const expandedMerchants = new Set();
-
-function businessCard(business, services) {
-  const card = make('article', 'business-card');
-  card.id = business.id;
-  const listing = make('details', 'business-listing');
-  listing.open = expandedMerchants.has(business.id);
-  listing.addEventListener('toggle', () => {
-    if (!listing.isConnected) return;
-    if (listing.open) expandedMerchants.add(business.id);
-    else expandedMerchants.delete(business.id);
-  });
-  const head = make('summary', 'business-head');
-  const identity = make('div', 'business-identity');
-  const logo = make('img', 'business-logo');
-  logo.src = business.logo;
-  logo.alt = '';
-  logo.width = 78;
-  logo.height = 78;
-  const district = [business.area, say(...business.address)].join(' · ');
-  const about = make('div', 'business-about');
-  about.append(make('h3', '', business.name), make('p', '', district));
-  if (nearbyDistances) {
-    const distance = nearbyDistances.get(business.id);
-    const label = distance < 1 ? say('A menos de 1 km', 'Less than 1 km away')
-      : say('A unos ', 'About ') + Math.round(distance) + ' km';
-    about.append(make('p', 'service-distance', label));
-  }
-  identity.append(logo, about);
-
-  const eligible = services.flatMap(service => service.rates).filter(rate =>
-    Number.isFinite(rate.amount) && (!catalogVehicle || rate.vehicleClass === catalogVehicle.vehicleClass));
-  const quote = eligible.length
-    ? say('Desde ', 'From ') + money(Math.min(...eligible.map(rate => rate.amount)))
-    : say('Tarifa por confirmar', 'Price pending');
-  const pricing = make('div', 'business-summary-price');
-  pricing.append(make('strong', '', quote));
-  if (catalogVehicle) pricing.append(make('small', '', catalogVehicle.make + ' ' + catalogVehicle.model));
-  const chevron = make('span', 'business-chevron');
-  chevron.setAttribute('aria-hidden', 'true');
-  pricing.append(chevron);
-  head.append(identity, pricing);
-  const information = make('div', 'business-info');
-  information.append(make('span', '', say(...business.hours)));
-  const mapLink = businessLink(say('Ver en Clyk Map', 'View in Clyk Map'), '#mapa', 'button button-outline');
-  mapLink.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('clyk:show-business', {detail: business.id}));
-  });
-  information.append(mapLink);
-  listing.append(head, information);
-  card.append(listing);
-
-  const tariff = make('div', 'business-tariff');
-  for (const service of services) {
-    const group = make('section', 'business-service');
-    group.append(make('h4', '', say(...service.title)));
-    if (service.rates.length) {
-      group.append(businessRates(service.rates));
-    } else {
-      group.append(make('p', 'quote', say('Tarifa por confirmar', 'Price pending')));
-    }
-    const actions = make('div', 'business-service-actions');
-    if (service.rates.some(rate => rate.amount !== null)) {
-      const order = make('button', 'button button-lime', say('Reservar y pagar', 'Book and pay'));
-      order.type = 'button';
-      order.dataset.business = business.id;
-      order.dataset.offer = service.id;
-      actions.append(order);
-    }
-    group.append(actions);
-    tariff.append(group);
-  }
-  listing.append(tariff);
-  return card;
+async function loadLiveCatalog(){
+ liveCatalogLoading=true;renderResults();
+ try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error('catalog');const d=await r.json();liveServices=Array.isArray(d.services)?d.services:[];liveCatalogFailed=false;
+ if(nearbyDistances&&visitorLocation?.status==='nearby')nearbyDistances=nearbyCatalogDistances(visitorLocation,liveMapBusinesses().map(b=>[b.id,b.coordinates]));
+ }catch{liveCatalogFailed=true;}finally{liveCatalogLoading=false;renderResults();document.dispatchEvent(new Event('clyk:catalog'));}
 }
-
-function renderBusinesses(terms) {
-  const selected = localBusinesses.filter(business =>
-    nearbyDistances ? nearbyDistances.has(business.id) : business.province === province.value,
-  );
-  if (nearbyDistances) selected.sort((a, b) => nearbyDistances.get(a.id) - nearbyDistances.get(b.id));
-  const cards = [];
-  for (const business of selected) {
-    const services = business.services.filter(service =>
-      (category === 'all' || service.category === category) &&
-      terms.every(term => normalize([
-        business.name, business.area, business.province, ...business.address,
-        ...service.title, ...service.rates.flatMap(rate => rate.label),
-      ].join(' ')).includes(term)),
-    );
-    if (services.length) cards.push(businessCard(business, services));
-  }
-  byId('business-results').replaceChildren(...cards);
-  return cards.length;
-}
-
-let liveServices=[];
-let liveCatalogFailed=false;
-const liveCategoryMap={'car-wash':'wash','detailing':'detail','workshops':'mechanic','tires':'wheel','batteries':'battery','oil-change':'oil','accessories':'accessories'};
-function renderLiveServices(terms){
- const matches=liveServices.filter(s=>!nearbyDistances&&s.province===province.value&&(category==='all'||liveCategoryMap[s.category_slug]===category)&&terms.every(t=>normalize([s.name,s.description,s.business_name,s.district,s.category_name].join(' ')).includes(t)));
- const cards=matches.map(s=>{const card=make('article','service-card');const top=make('div','service-top');top.append(make('span','service-category',s.category_name),make('span','service-time',s.duration_minutes+' min'));const bottom=make('div','service-end');bottom.append(make('span','service-price',money(s.price)),businessLink(say('Solicitar reserva','Request booking'),'/reservar?service_id='+encodeURIComponent(s.id),'button button-lime'));card.append(top,make('h3','',s.name),make('p','service-shop',s.business_name+' · '+s.district),make('p','service-description',s.description),bottom);return card;});
- const host=byId('live-results');host.replaceChildren(...cards);byId('live-catalog').hidden=!matches.length&&!liveCatalogFailed;byId('live-catalog-status').textContent=liveCatalogFailed?say('No pudimos cargar los servicios publicados.','Published services could not be loaded.'):say('Servicios publicados por comercios','Services published by businesses');return matches.length;
-}
-async function loadLiveCatalog(){try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error('catalog');const d=await r.json();liveServices=Array.isArray(d.services)?d.services:[];liveCatalogFailed=false;}catch{liveCatalogFailed=true;}renderResults();}
-function renderResults() {
-  const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
-  const businesses = renderBusinesses(terms);
-  const liveCount=renderLiveServices(terms);
-  const matching = demoServices.filter(service =>
-    (nearbyDistances ? nearbyDistances.has(service.town) : service.province === province.value) &&
-    (category === 'all' || service.id === category) &&
-    terms.every(term => normalize([
-      service.name, service.title, service.detail, service.shop, service.town, ...englishServices[service.id],
-    ].join(' ')).includes(term)),
-  );
-  if (nearbyDistances) matching.sort((a, b) => nearbyDistances.get(a.town) - nearbyDistances.get(b.town));
-  const label = matching.length === 1 ? say(' servicio', ' service') : say(' servicios', ' services');
-  const place = nearbyDistances ? say(' cerca de ti', ' near you') : say(' en ', ' in ') + province.value;
-  const businessCount = businesses === 1 ? say('1 comercio', '1 business') : businesses + say(' comercios', ' businesses');
-  byId('results-status').textContent = (matching.length === 0 && businesses && !liveCount ? businessCount : (matching.length+liveCount) + (matching.length+liveCount===1?say(' servicio',' service'):say(' servicios',' services'))) + place;
-  byId('demo-label').hidden = matching.length === 0;
-  if (matching.length) {
-    results.replaceChildren(...matching.slice(0, limit).map(serviceCard));
-  } else if (businesses || liveCount) {
-    results.replaceChildren();
-  } else {
-    const empty = make('div', 'empty');
-    if (nearbyDistances?.size === 0) {
-      empty.textContent = say('No encontramos comercios dentro de este radio. Puedes elegir una provincia.', 'There are no shops within this radius. You can choose a province.');
-    } else {
-      const reset = make('button', 'button button-outline', say('Quitar filtros', 'Clear filters'));
-      reset.type = 'button';
-      reset.dataset.reset = '';
-      empty.append(make('p', '', say('No encontramos servicios con esos filtros.', 'No services match those filters.')), reset);
-    }
-    results.replaceChildren(empty);
-  }
-  showMore.hidden = matching.length <= limit;
-}
-
 function applyFilters() {
   limit = pageSize;
   for (const button of filters.children) {
@@ -434,8 +281,7 @@ function renderLanguage(animate = false) {
     button.setAttribute('aria-pressed', String(button.dataset.language === language));
   }
   for (const button of filters.children) {
-    button.textContent = button.dataset.category === 'all'
-      ? say('Todos', 'All') : serviceCopy(serviceTypes.find(service => service.id === button.dataset.category))[0];
+    button.textContent = say(categories.find(item=>item.id===button.dataset.category).name,categories.find(item=>item.id===button.dataset.category).en);
   }
   renderHeadline(animate);
   renderLocation();
