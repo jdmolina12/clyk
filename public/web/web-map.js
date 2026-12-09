@@ -11,8 +11,7 @@ const mapNearby = byId('map-nearby');
 const mapNearbyStatus = byId('map-nearby-status');
 const mapSearch = byId('map-search');
 const mapDirectory = byId('map-businesses');
-const businessesOnMap = localBusinesses.filter(business => business.coordinates?.length === 2
-  && business.coordinates.every(Number.isFinite));
+let businessesOnMap = liveMapBusinesses();
 const pinsOnMap = new Map();
 const mapIcons = {default: '/web/web-assets/map-pin-lime.svg', selected: '/web/web-assets/map-pin-violet.svg'};
 const mapStart = {center: businessesOnMap[0]?.coordinates.slice().reverse() ?? [-80.38, 8.55], zoom: businessesOnMap.length ? 14.25 : 7};
@@ -264,7 +263,8 @@ function renderMapDetails() {
   }
   const target = new URL(location.pathname, location.origin);
   target.searchParams.set('provincia', business.province);
-  target.hash = business.id;
+  target.searchParams.set('buscar',business.name);
+  target.hash = 'servicios';
   const services = businessLink(say('Ver ficha y reservar', 'View listing and book'), target.href, 'button map-service-link');
   services.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -273,7 +273,7 @@ function renderMapDetails() {
     search.value = business.name;
     category = 'all';
     useProvince();
-    const listing = byId(business.id);
+    const listing = [...document.querySelectorAll('[data-business-id]')].find(node=>node.dataset.businessId===business.id);
     if (listing) {
       const profile = listing.querySelector('details');
       if (profile) profile.open = true;
@@ -327,7 +327,7 @@ function visibleMapBusinesses() {
 function renderMapDirectory() {
   const matching = visibleMapBusinesses();
   if (!matching.length) {
-    mapDirectory.replaceChildren(make('p', 'map-no-results', say('No encontramos ese comercio en Clyk.', 'No Clyk businesses match your search.')));
+    mapDirectory.replaceChildren(make('p', 'map-no-results', say('No hay comercios con ubicación registrada que coincidan.', 'No businesses with registered locations match your search.')));
     return;
   }
   mapDirectory.replaceChildren(...matching.map(business => {
@@ -360,9 +360,9 @@ function installMapPins() {
       event.stopPropagation();
       openMapBusiness(business, pin, event.detail === 0);
     });
-    new mapLibrary.Marker({element: pin, anchor: 'bottom', offset: [0, 5]})
+    const marker=new mapLibrary.Marker({element: pin, anchor: 'bottom', offset: [0, 5]})
       .setLngLat(business.coordinates.slice().reverse()).addTo(clykMap);
-    pinsOnMap.set(business.id, {node: pin, image});
+    pinsOnMap.set(business.id, {node: pin, image, marker});
   }
   syncMapSelection();
 }
@@ -487,6 +487,13 @@ document.addEventListener('clyk:language', () => {
   renderMapDetails();
 });
 
+document.addEventListener('clyk:catalog',()=>{
+ businessesOnMap=liveMapBusinesses();
+ currentBusiness=undefined;renderMapDetails();
+ for(const pin of pinsOnMap.values())pin.marker?.remove();
+ pinsOnMap.clear();if(mapStatus==='ready')installMapPins();
+ renderMapDirectory();
+});
 renderMapDirectory();
 const mapObserver = new IntersectionObserver(entries => {
   if (!entries.some(entry => entry.isIntersecting)) return;

@@ -4,6 +4,16 @@
       "source": "/encuesta/panel",
       "destination": "https://clyk-encuesta-panama.super-venus-6304.chatgpt.site/panel",
       "permanent": false
+    },
+    {
+      "source": "/app.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/app/:path*",
+      "destination": "/",
+      "permanent": false
     }
   ],
   "rewrites": [
