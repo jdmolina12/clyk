@@ -264,7 +264,7 @@ function renderBusinesses(terms) {
 
 let liveServices=[];
 let liveCatalogFailed=false;
-const liveCategoryMap={'car-wash':'wash','detailing':'detail','workshops':'mechanic','tires':'tires','batteries':'battery','oil-change':'oil','accessories':'accessories'};
+const liveCategoryMap={'car-wash':'wash','detailing':'detail','workshops':'mechanic','tires':'wheel','batteries':'battery','oil-change':'oil','accessories':'accessories'};
 function renderLiveServices(terms){
  const matches=liveServices.filter(s=>!nearbyDistances&&s.province===province.value&&(category==='all'||liveCategoryMap[s.category_slug]===category)&&terms.every(t=>normalize([s.name,s.description,s.business_name,s.district,s.category_name].join(' ')).includes(t)));
  const cards=matches.map(s=>{const card=make('article','service-card');const top=make('div','service-top');top.append(make('span','service-category',s.category_name),make('span','service-time',s.duration_minutes+' min'));const bottom=make('div','service-end');bottom.append(make('span','service-price',money(s.price)),make('span','',say('Reservas próximamente','Booking coming soon')));card.append(top,make('h3','',s.name),make('p','service-shop',s.business_name+' · '+s.district),make('p','service-description',s.description),bottom);return card;});
