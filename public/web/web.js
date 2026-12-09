@@ -262,9 +262,19 @@ function renderBusinesses(terms) {
   return cards.length;
 }
 
+let liveServices=[];
+let liveCatalogFailed=false;
+const liveCategoryMap={'car-wash':'wash','detailing':'detail','workshops':'mechanic','tires':'wheel','batteries':'battery','oil-change':'oil','accessories':'accessories'};
+function renderLiveServices(terms){
+ const matches=liveServices.filter(s=>!nearbyDistances&&s.province===province.value&&(category==='all'||liveCategoryMap[s.category_slug]===category)&&terms.every(t=>normalize([s.name,s.description,s.business_name,s.district,s.category_name].join(' ')).includes(t)));
+ const cards=matches.map(s=>{const card=make('article','service-card');const top=make('div','service-top');top.append(make('span','service-category',s.category_name),make('span','service-time',s.duration_minutes+' min'));const bottom=make('div','service-end');bottom.append(make('span','service-price',money(s.price)),make('span','',say('Reservas próximamente','Booking coming soon')));card.append(top,make('h3','',s.name),make('p','service-shop',s.business_name+' · '+s.district),make('p','service-description',s.description),bottom);return card;});
+ const host=byId('live-results');host.replaceChildren(...cards);byId('live-catalog').hidden=!matches.length&&!liveCatalogFailed;byId('live-catalog-status').textContent=liveCatalogFailed?say('No pudimos cargar los servicios publicados.','Published services could not be loaded.'):say('Servicios publicados por comercios','Services published by businesses');return matches.length;
+}
+async function loadLiveCatalog(){try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error('catalog');const d=await r.json();liveServices=Array.isArray(d.services)?d.services:[];liveCatalogFailed=false;}catch{liveCatalogFailed=true;}renderResults();}
 function renderResults() {
   const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
   const businesses = renderBusinesses(terms);
+  const liveCount=renderLiveServices(terms);
   const matching = demoServices.filter(service =>
     (nearbyDistances ? nearbyDistances.has(service.town) : service.province === province.value) &&
     (category === 'all' || service.id === category) &&
@@ -276,11 +286,11 @@ function renderResults() {
   const label = matching.length === 1 ? say(' servicio', ' service') : say(' servicios', ' services');
   const place = nearbyDistances ? say(' cerca de ti', ' near you') : say(' en ', ' in ') + province.value;
   const businessCount = businesses === 1 ? say('1 comercio', '1 business') : businesses + say(' comercios', ' businesses');
-  byId('results-status').textContent = (matching.length === 0 && businesses ? businessCount : matching.length + label) + place;
+  byId('results-status').textContent = (matching.length === 0 && businesses && !liveCount ? businessCount : (matching.length+liveCount) + (matching.length+liveCount===1?say(' servicio',' service'):say(' servicios',' services'))) + place;
   byId('demo-label').hidden = matching.length === 0;
   if (matching.length) {
     results.replaceChildren(...matching.slice(0, limit).map(serviceCard));
-  } else if (businesses) {
+  } else if (businesses || liveCount) {
     results.replaceChildren();
   } else {
     const empty = make('div', 'empty');
@@ -519,6 +529,7 @@ document.addEventListener('keydown', event => {
 });
 renderLanguage(true);
 applyFilters();
+loadLiveCatalog();
 reducedMotion.addEventListener('change', () => renderHeadline(false));
 addEventListener('pageshow', event => {
   if (event.persisted) renderHeadline(true);
