@@ -22,6 +22,14 @@
     {
       "source": "/comercios",
       "destination": "/merchant.html"
+    },
+    {
+      "source": "/reservar",
+      "destination": "/booking.html"
+    },
+    {
+      "source": "/mis-reservas",
+      "destination": "/booking.html"
     }
   ],
   "headers": [
