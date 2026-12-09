@@ -1,3 +1,5 @@
+import {withCriticalWrite} from '../lib/write-lock.mjs';
+import {requirePrincipal} from '../lib/permissions.mjs';
 import {financeFor} from '../lib/finance.mjs';
 import {bankFor} from '../lib/bank.mjs';
 import {accessContext,principalFromRows} from '../lib/permissions.mjs';
@@ -10,7 +12,7 @@ import {servicesFor} from '../lib/services.mjs';
 import {businessesFor} from '../lib/businesses.mjs';
 import {vehiclesFor} from '../lib/vehicles.mjs';
 import {allowAction,clientIp,validJpeg} from '../lib/account-security.mjs';
-import {createHmac,timingSafeEqual} from 'node:crypto';
+import {createHmac,timingSafeEqual,createHash} from 'node:crypto';
 import {readRows,appendRows,updateRows,USER_HEADERS} from '../lib/google-sheets.mjs';
 import {uploadProfilePhoto,readProfilePhoto} from '../lib/google-drive.mjs';
 const env=process.env;
@@ -37,12 +39,13 @@ const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const refreshName='__Host-clyk-refresh';
 function readCookie(req,name){
  const raw=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='));
- return raw?decodeURIComponent(raw.slice(name.length+1)):'';
+ try{return raw?decodeURIComponent(raw.slice(name.length+1)):'';}catch{return '';}
 }
-function sessionSignature(refresh,deadline,remember){
+const tokenDigest=t=>createHash('sha256').update(t).digest('hex');
+function sessionSignature(refresh,deadline,remember,digest){
  const key=JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON||'{}').private_key;
  if(!key)throw new Error('Missing session signing configuration');
- return createHmac('sha256',key).update('clyk-session-v1\0'+refresh+'\0'+deadline+'\0'+(remember?'1':'0')).digest('hex');
+ return createHmac('sha256',key).update('clyk-session-v2\0'+refresh+'\0'+deadline+'\0'+(remember?'1':'0')+'\0'+digest).digest('hex');
 }
 function sessionCookies(res,idToken,refreshToken,remember,deadline){
  const remaining=Math.max(0,Math.floor((deadline-Date.now())/1000));
@@ -51,25 +54,25 @@ function sessionCookies(res,idToken,refreshToken,remember,deadline){
  // Keep an absolute session deadline, bound to the browser cookie lifetime.
  cookies.push('__Host-clyk-deadline='+String(deadline)+attributes+(remember?'; Max-Age='+remaining:''));
  cookies.push('__Host-clyk-remember='+(remember?'1':'0')+attributes+(remember?'; Max-Age='+remaining:''));
- cookies.push('__Host-clyk-signature='+sessionSignature(refreshToken,deadline,remember)+attributes+(remember?'; Max-Age='+remaining:''));
+ const digest=tokenDigest(idToken);
+ cookies.push('__Host-clyk-id-hash='+digest+attributes+(remember?'; Max-Age='+remaining:''));
+ cookies.push('__Host-clyk-signature='+sessionSignature(refreshToken,deadline,remember,digest)+attributes+(remember?'; Max-Age='+remaining:''));
  res.setHeader('Set-Cookie',cookies);
 }
 function clearSession(res){
- res.setHeader('Set-Cookie',['__Host-clyk',refreshName,'__Host-clyk-deadline','__Host-clyk-remember','__Host-clyk-signature'].map(n=>n+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'));
+ res.setHeader('Set-Cookie',['__Host-clyk',refreshName,'__Host-clyk-deadline','__Host-clyk-remember','__Host-clyk-signature','__Host-clyk-id-hash'].map(n=>n+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'));
 }
 async function sessionToken(req,res){
  const current=readCookie(req,'__Host-clyk');
  const refresh=readCookie(req,refreshName);
  const deadline=Number(readCookie(req,'__Host-clyk-deadline'));
  const remember=readCookie(req,'__Host-clyk-remember')==='1';
- if(refresh){
- const sig=readCookie(req,'__Host-clyk-signature');
- if(!Number.isSafeInteger(deadline)||deadline<=Date.now()||deadline>Date.now()+30*86400000||!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(sessionSignature(refresh,deadline,remember),'hex'))){clearSession(res);return '';}
- }
+ const sig=readCookie(req,'__Host-clyk-signature'),digest=readCookie(req,'__Host-clyk-id-hash'),rememberRaw=readCookie(req,'__Host-clyk-remember');
+ if(!refresh||!['0','1'].includes(rememberRaw)||!Number.isSafeInteger(deadline)||deadline<=Date.now()||deadline>Date.now()+(remember?30*86400000:12*3600000)||!/^[a-f0-9]{64}$/.test(sig)||!/^[a-f0-9]{64}$/.test(digest)||!timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(sessionSignature(refresh,deadline,remember,digest),'hex'))){clearSession(res);return '';}
  if(current){
+ if(tokenDigest(current)!==digest){clearSession(res);return '';}
  try{const claims=JSON.parse(Buffer.from(current.split('.')[1],'base64url').toString());if(Number(claims.exp)*1000>Date.now()+60000)return current;}catch{}
  }
- if(!refresh)return '';
  try{
  const result=await json('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh})});
  if(!result.id_token||!result.refresh_token)throw new Error('refresh response');
@@ -95,7 +98,7 @@ async function profile(idToken,fields,edit=false,photo=null){
  if(photo){if(ix<0)throw new Error('profile missing');const id=await uploadProfilePhoto(u.localId,photo);await updateRows('Users','J'+(ix+1),[[id]]);row=[...row];row[9]=id;}
  return {role:row[7],is_admin:row[7]==='admin'&&u.emailVerified===true,has_photo:!!row[9],first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
 }
-async function audited(identity,b,fn){try{const result=await fn();await auditAction(identity,b,'success',result?.booking?.id||result?.business?.id||result?.service?.id||result?.vehicle?.id);return result;}catch(e){await auditAction(identity,b,'failed');throw e;}}
+async function audited(identity,b,fn){try{await requirePrincipal(identity);const result=await withCriticalWrite(b.action,fn);const logged=await auditAction(identity,b,'success',result?.booking?.id||result?.business?.id||result?.service?.id||result?.vehicle?.id);if(['business_identity_read','bank_admin_read'].includes(b.action)&&!logged)throw Object.assign(Error('No se pudo registrar el acceso. Intenta nuevamente.'),{businessStatus:503});return result;}catch(e){await auditAction(identity,b,'failed');throw e;}}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');

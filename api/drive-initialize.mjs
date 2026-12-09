@@ -7,6 +7,7 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({ok:false});}
+ if(process.env.CLYK_ENABLE_SETUP!=='true')return res.status(404).json({ok:false});
  const secret=process.env.CLYK_SETUP_SECRET;
  const auth=req.headers.authorization;
  if(!secret||secret.length<32||typeof auth!=='string'||!timingSafeEqual(digest(auth),digest('Bearer '+secret)))return res.status(403).json({ok:false});
