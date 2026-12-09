@@ -1,3 +1,4 @@
+import {adminDemo} from '../lib/demo-catalog.mjs';
 import {yappyFor} from '../lib/yappy.mjs';
 import {withCriticalWrite} from '../lib/write-lock.mjs';
 import {requirePrincipal} from '../lib/permissions.mjs';
@@ -111,6 +112,7 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
+ if(req.query?.demo_admin==='1')return res.status(200).json(await adminDemo(await verifiedIdentity(t)));
  if(req.query?.access==='1')return res.status(200).json(await accessContext(await verifiedIdentity(t)));
  if(req.query?.audit==='1')return res.status(200).json(await auditList(await verifiedIdentity(t)));
  if(req.query?.notifications==='1')return res.status(200).json(await notificationsFor(await verifiedIdentity(t)));
@@ -133,11 +135,12 @@ export default async function handler(req,res){
  if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método no permitido.'});}
  if(!req.headers['content-type']?.startsWith('application/json')||!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
- if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','vehicles_photo','business_create','business_review','business_edit','business_image','service_list','service_create','service_update','service_status','schedule_list','schedule_save','schedule_remove','booking_list','booking_create','booking_cancel','booking_merchant_list','booking_merchant_status','notification_read','bank_read','bank_submit','bank_admin_read','bank_review','finance_admin_setup','finance_admin_list','finance_list','finance_admin_receive','finance_admin_payout','finance_admin_reconcile','yappy_setup','yappy_list','yappy_create'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
+ if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','vehicles_photo','business_create','business_review','business_edit','business_image','service_list','service_create','service_update','service_status','schedule_list','schedule_save','schedule_remove','booking_list','booking_create','booking_cancel','booking_merchant_list','booking_merchant_status','notification_read','bank_read','bank_submit','bank_admin_read','bank_review','finance_admin_setup','finance_admin_list','finance_list','finance_admin_receive','finance_admin_payout','finance_admin_reconcile','yappy_setup','yappy_list','yappy_create','demo_admin_save'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
  const subject=['login','register','reset_password'].includes(b.action)?clean(b.email,254).toLowerCase():'';
- const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_')||b.action.startsWith('schedule_')||b.action.startsWith('booking_')||b.action.startsWith('notification_')||b.action.startsWith('bank_')||b.action.startsWith('finance_')||b.action.startsWith('yappy_'))?'update':b.action,clientIp(req),subject);
+ const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_')||b.action.startsWith('schedule_')||b.action.startsWith('booking_')||b.action.startsWith('notification_')||b.action.startsWith('bank_')||b.action.startsWith('finance_')||b.action.startsWith('yappy_')||b.action==='demo_admin_save')?'update':b.action,clientIp(req),subject);
  if(!limit.ok){res.setHeader('Retry-After',String(limit.retryAfter));return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});}
- if(!['photo','business_image','business_create','vehicles_photo'].includes(b.action)&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(!['photo','business_image','business_create','vehicles_photo','demo_admin_save'].includes(b.action)&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(b.action==='demo_admin_save'){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await audited(u,b,()=>adminDemo(u,b)));}
  if(b.action.startsWith('yappy_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await audited(u,b,()=>yappyFor(u,b)));}
  if(b.action.startsWith('finance_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await audited(u,b,()=>financeFor(u,b)));}
  if(b.action.startsWith('bank_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await audited(u,b,()=>bankFor(u,b)));}
