@@ -1,3 +1,4 @@
+import {auditAction,auditList} from '../lib/audit.mjs';
 import {notificationsFor} from '../lib/notifications.mjs';
 import {adminOverview} from '../lib/admin.mjs';
 import {bookingsFor} from '../lib/bookings.mjs';
@@ -91,6 +92,7 @@ async function profile(idToken,fields,edit=false,photo=null){
  if(photo){if(ix<0)throw new Error('profile missing');const id=await uploadProfilePhoto(u.localId,photo);await updateRows('Users','J'+(ix+1),[[id]]);row=[...row];row[9]=id;}
  return {has_photo:!!row[9],first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
 }
+async function audited(identity,b,fn){try{const result=await fn();await auditAction(identity,b,'success',result?.booking?.id||result?.business?.id||result?.service?.id||result?.vehicle?.id);return result;}catch(e){await auditAction(identity,b,'failed');throw e;}}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
@@ -102,6 +104,7 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
+ if(req.query?.audit==='1')return res.status(200).json(await auditList(await verifiedIdentity(t)));
  if(req.query?.notifications==='1')return res.status(200).json(await notificationsFor(await verifiedIdentity(t)));
  if(req.query?.admin_overview==='1')return res.status(200).json(await adminOverview(await verifiedIdentity(t)));
  if(req.query?.business_image==='1'){const u=await verifiedIdentity(t);const d=await businessesFor(u,{action:'business_image_read',id:req.query.id,kind:req.query.kind});res.setHeader('Content-Type','image/jpeg');return res.status(200).send(d.bytes);}
@@ -125,12 +128,12 @@ export default async function handler(req,res){
  const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_')||b.action.startsWith('schedule_')||b.action.startsWith('booking_')||b.action.startsWith('notification_'))?'update':b.action,clientIp(req),subject);
  if(!limit.ok){res.setHeader('Retry-After',String(limit.retryAfter));return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});}
  if(!['photo','business_image'].includes(b.action)&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
- if(b.action==='notification_read'){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await notificationsFor(await verifiedIdentity(session),b));}
- if(b.action.startsWith('booking_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await bookingsFor(await verifiedIdentity(session),b));}
- if(b.action.startsWith('schedule_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await schedulesFor(await verifiedIdentity(session),b));}
- if(b.action.startsWith('service_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await servicesFor(await verifiedIdentity(session),b));}
- if(b.action.startsWith('business_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);if(b.action==='business_image'){if(typeof b.image!=='string'||b.image.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.image))return res.status(400).json({error:'Imagen inválida.'});b.bytes=Buffer.from(b.image,'base64');if(!validJpeg(b.bytes))return res.status(400).json({error:'Selecciona una imagen JPEG válida.'});}return res.status(200).json(await businessesFor(u,b));}
- if(b.action.startsWith('vehicles_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await vehiclesFor(u.localId,b));}
+ if(b.action==='notification_read'){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await (async()=>{const identity=await verifiedIdentity(session);return audited(identity,b,()=>notificationsFor(identity,b));})());}
+ if(b.action.startsWith('booking_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const identity=await verifiedIdentity(session);return res.status(200).json(await audited(identity,b,()=>bookingsFor(identity,b)));}
+ if(b.action.startsWith('schedule_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const identity=await verifiedIdentity(session);return res.status(200).json(await audited(identity,b,()=>schedulesFor(identity,b)));}
+ if(b.action.startsWith('service_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const identity=await verifiedIdentity(session);return res.status(200).json(await audited(identity,b,()=>servicesFor(identity,b)));}
+ if(b.action.startsWith('business_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);if(b.action==='business_image'){if(typeof b.image!=='string'||b.image.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.image))return res.status(400).json({error:'Imagen inválida.'});b.bytes=Buffer.from(b.image,'base64');if(!validJpeg(b.bytes))return res.status(400).json({error:'Selecciona una imagen JPEG válida.'});}return res.status(200).json(await audited(u,b,()=>businessesFor(u,b)));}
+ if(b.action.startsWith('vehicles_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await audited(u,b,()=>vehiclesFor(u.localId,b)));}
  if(b.action==='reset_password'){
  const email=clean(b.email,254).toLowerCase();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Introduce un correo válido.'});
@@ -151,14 +154,14 @@ export default async function handler(req,res){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  if(typeof b.image!=='string'||b.image.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.image))return res.status(400).json({error:'Imagen inválida.'});
  const bytes=Buffer.from(b.image,'base64');if(!validJpeg(bytes))return res.status(400).json({error:'Selecciona una imagen JPEG válida.'});
- return res.status(200).json({profile:await profile(session,null,false,bytes)});
+ return res.status(200).json({profile:await audited(await verifiedIdentity(session),b,()=>profile(session,null,false,bytes))});
  }
  if(b.action==='logout'){clearSession(res);return res.status(200).json({ok:true});}
  if(b.action==='update'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const fields={first:clean(b.first_name,80),last:clean(b.last_name,80),phone:clean(b.phone,30),province:clean(b.province,80)};
  if(!fields.first||!fields.last||!['Bocas del Toro','Chiriquí','Coclé','Colón','Darién','Herrera','Los Santos','Panamá','Panamá Oeste','Veraguas'].includes(fields.province))return res.status(400).json({error:'Completa los datos del perfil.'});
- return res.status(200).json({profile:await profile(session,fields,true)});
+ return res.status(200).json({profile:await audited(await verifiedIdentity(session),b,()=>profile(session,fields,true))});
  }
  const email=clean(b.email,254).toLowerCase(), password=b.password;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length<8||password.length>128)return res.status(400).json({error:'Revisa tu correo y contraseña (mínimo 8 caracteres).'});
