@@ -98,7 +98,7 @@ async function profile(idToken,fields,edit=false,photo=null){
  if(photo){if(ix<0)throw new Error('profile missing');const id=await uploadProfilePhoto(u.localId,photo);await updateRows('Users','J'+(ix+1),[[id]]);row=[...row];row[9]=id;}
  return {role:row[7],is_admin:row[7]==='admin'&&u.emailVerified===true,has_photo:!!row[9],first_name:row[2],last_name:row[3],email:u.email,phone:row[5]||'',province:row[6],email_verified:!!u.emailVerified};
 }
-async function audited(identity,b,fn){try{await requirePrincipal(identity);const result=await withCriticalWrite(b.action,fn);await auditAction(identity,b,'success',result?.booking?.id||result?.business?.id||result?.service?.id||result?.vehicle?.id);return result;}catch(e){await auditAction(identity,b,'failed');throw e;}}
+async function audited(identity,b,fn){try{await requirePrincipal(identity);const result=await withCriticalWrite(b.action,fn);const logged=await auditAction(identity,b,'success',result?.booking?.id||result?.business?.id||result?.service?.id||result?.vehicle?.id);if(['business_identity_read','bank_admin_read'].includes(b.action)&&!logged)throw Object.assign(Error('No se pudo registrar el acceso. Intenta nuevamente.'),{businessStatus:503});return result;}catch(e){await auditAction(identity,b,'failed');throw e;}}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
