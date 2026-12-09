@@ -338,7 +338,8 @@ function renderMapDirectory() {
     button.setAttribute('aria-expanded', String(business.id === currentBusiness?.id));
     const copy = make('span', 'map-directory-copy');
     copy.append(make('strong', '', business.name), make('small', '', business.area));
-    const arrow = make('span', 'map-directory-arrow', '↗');
+    const arrow = make('span', 'map-directory-arrow');
+    arrow.innerHTML='<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg>';
     arrow.setAttribute('aria-hidden', 'true');
     button.append(merchantIcon(mapIcons.default, 'map-directory-pin'), copy, arrow);
     button.addEventListener('click', event => openMapBusiness(business, button, event.detail === 0, true));
