@@ -48,6 +48,10 @@
     {
       "source": "/finanzas",
       "destination": "/finance.html"
+    },
+    {
+      "source": "/demo",
+      "destination": "/demo.html"
     }
   ],
   "headers": [
