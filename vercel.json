@@ -30,6 +30,10 @@
     {
       "source": "/mis-reservas",
       "destination": "/booking.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
     }
   ],
   "headers": [
