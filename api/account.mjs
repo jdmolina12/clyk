@@ -1,3 +1,4 @@
+import {adminOverview} from '../lib/admin.mjs';
 import {bookingsFor} from '../lib/bookings.mjs';
 import {schedulesFor} from '../lib/availability.mjs';
 import {servicesFor} from '../lib/services.mjs';
@@ -100,6 +101,7 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});
  const t=session;
+ if(req.query?.admin_overview==='1')return res.status(200).json(await adminOverview(await verifiedIdentity(t)));
  if(req.query?.business_image==='1'){const u=await verifiedIdentity(t);const d=await businessesFor(u,{action:'business_image_read',id:req.query.id,kind:req.query.kind});res.setHeader('Content-Type','image/jpeg');return res.status(200).send(d.bytes);}
  if(req.query?.business_admin==='1'){const u=await verifiedIdentity(t);return res.status(200).json(await businessesFor(u,{action:'business_admin_list'}));}
  if(req.query?.businesses==='1'){const u=await verifiedIdentity(t);return res.status(200).json(await businessesFor(u));}
