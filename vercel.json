@@ -18,6 +18,10 @@
     {
       "source": "/register",
       "destination": "/account.html"
+    },
+    {
+      "source": "/comercios",
+      "destination": "/merchant.html"
     }
   ],
   "headers": [
