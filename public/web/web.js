@@ -149,7 +149,7 @@ function renderShowcase(){
  const offerings=make('div','showcase-offerings');
  for(const item of group){const row=make('div','showcase-service-row');row.append(make('span','',item.name),make('strong','',money(item.price)));offerings.append(row);}
  const bottom=make('div','service-end');bottom.append(make('span','showcase-duration',group.length+say(' servicios',' services')),businessLink(say('Ver comercio','View business'),'/demo?business_id='+encodeURIComponent(s.business_id),'button button-lime'));
- card.append(top,make('h3','',s.business_name),make('p','service-shop',s.district+' · '+s.province),offerings,bottom);target.append(card);
+ if(s.logo){const logo=make('img','showcase-logo');logo.src=s.logo;logo.alt='';card.append(logo);}card.append(top,make('h3','',s.business_name),make('p','service-shop',s.district+' · '+s.province),offerings,bottom);target.append(card);
  }
  if(!target.children.length)target.append(make('p','empty',say('No hay ejemplos con estos filtros.','No examples match these filters.')));
 }
@@ -395,6 +395,7 @@ document.addEventListener('keydown', event => {
 renderLanguage(true);
 applyFilters();
 loadLiveCatalog();
+loadShowcaseCatalog().then(renderShowcase).catch(()=>{showcaseServices=[];renderShowcase();});
 reducedMotion.addEventListener('change', () => renderHeadline(false));
 addEventListener('pageshow', event => {
   if (event.persisted) renderHeadline(true);
