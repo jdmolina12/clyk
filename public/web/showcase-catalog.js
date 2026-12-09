@@ -1,5 +1,5 @@
 /* Isolated fictional catalog; never sent to a real booking or payment API. */
-const showcaseServices=[
+let showcaseServices=[
   {
     "id": "demo-service-1",
     "business_id": "demo-business-1",
@@ -281,3 +281,5 @@ const showcaseServices=[
     "demo": true
   }
 ];
+
+async function loadShowcaseCatalog(){const r=await fetch('/api/catalog?demo=1',{cache:'no-store'});if(!r.ok)throw Error('Catálogo demo no disponible.');const d=await r.json();if(!Array.isArray(d.businesses))throw Error('Catálogo demo inválido.');showcaseServices=d.businesses.flatMap(b=>b.services.map(s=>({...s,business_id:b.id,business_name:b.name,province:b.province,district:b.district,category_slug:b.category_slug,business_description:b.description,logo:b.logo,demo:true})));return showcaseServices;}
