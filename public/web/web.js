@@ -296,7 +296,7 @@ for (const button of languageOptions) {
     try { localStorage.setItem(languageKey, language); } catch {}
     renderLanguage(switched);
     languagePanel.open = false;
-    byId('language-label').focus();
+    if(languagePanel.contains(button))byId('language-label').focus();else button.focus();
   });
 }
 const reservationsButton = document.querySelector('[data-open-requests]');
@@ -329,7 +329,7 @@ if (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdr
     const origin = cluster.getBoundingClientRect();
     const gap = parseFloat(getComputedStyle(cluster).columnGap);
     const shapes = [];
-    for (const [index, segment] of segments.entries()) {
+    for (const [index, segment] of segments.filter(node=>node.getClientRects().length>0&&node.getBoundingClientRect().width>0).entries()) {
       const bounds = segment.getBoundingClientRect();
       const x = bounds.left - origin.left;
       const y = bounds.top - origin.top;
