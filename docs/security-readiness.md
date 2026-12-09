@@ -16,3 +16,5 @@ Previous cookies must be replaced by signing in again. Session v2 requires the r
 - FinancialLedger is manual bookkeeping only. Booking payment_status is not yet reconciled with the ledger. No payment processor, transfer execution, fee rules, refunds or chargeback workflow.
 - Verify backup/recovery, restricted access to Sheets and Drive, distributed rate limits, and review privacy/terms with counsel.
 - Existing tables still use bounded ranges. Plan pagination/archiving and reconcile old demo rows without deleting real profiles/vehicles.
+
+The legacy Drive setup endpoint is disabled unless CLYK_ENABLE_SETUP=true and the existing setup secret is supplied. Remove setup secrets from production after initialization. Public health endpoints still expose limited status information and need access/traffic review.
