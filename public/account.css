@@ -24,3 +24,5 @@ label{font-size:13px;font-weight:600;gap:7px;margin:14px 0}input,select,textarea
 .merchant-images{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin:18px 0}.merchant-images img{display:block;object-fit:cover;border-radius:12px}.merchant-logo{width:90px;height:90px}.merchant-cover{width:100%;height:130px}@media(max-width:600px){.merchant-images{grid-template-columns:1fr}}
 
 #service-panel{border-top:1px solid var(--line);margin-top:30px;padding-top:24px;scroll-margin-top:24px}#service-form{max-width:640px}#service-form textarea{width:100%;background:#121116;color:white;font:inherit;resize:vertical}#service-message{color:#f0d7a9}
+
+.admin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.admin-grid .garage-card{margin:0}.admin-grid h2{margin:6px 0;color:#d6fa60}@media(max-width:760px){.admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
