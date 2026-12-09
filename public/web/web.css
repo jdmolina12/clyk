@@ -627,3 +627,5 @@ html{touch-action:manipulation}
  .hero-art figcaption{max-width:calc(100% - 22px)}
  .section-head h2,.faq-title h2,.footer h2{font-size:clamp(2.6rem,12vw,3.25rem);overflow-wrap:anywhere}
 }
+
+.showcase-catalog{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}.showcase-heading{margin-bottom:18px}.showcase-heading h3{font-size:clamp(1.6rem,3vw,2.4rem);margin-bottom:8px}.showcase-heading p{color:var(--muted);font-size:.9rem}.showcase-card{min-height:190px}.showcase-label,.showcase-duration{color:var(--muted);font-size:.78rem}.showcase-card .service-end{align-items:center}.showcase-card:hover{transform:none}
