@@ -1,3 +1,4 @@
+import {schedulesFor} from '../lib/availability.mjs';
 import {servicesFor} from '../lib/services.mjs';
 import {businessesFor} from '../lib/businesses.mjs';
 import {vehiclesFor} from '../lib/vehicles.mjs';
@@ -114,11 +115,12 @@ export default async function handler(req,res){
  if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método no permitido.'});}
  if(!req.headers['content-type']?.startsWith('application/json')||!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
- if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','business_create','business_review','business_edit','business_image','service_list','service_create','service_update','service_status'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
+ if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','business_create','business_review','business_edit','business_image','service_list','service_create','service_update','service_status','schedule_list','schedule_save','schedule_remove'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
  const subject=['login','register','reset_password'].includes(b.action)?clean(b.email,254).toLowerCase():'';
- const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_'))?'update':b.action,clientIp(req),subject);
+ const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_')||b.action.startsWith('schedule_'))?'update':b.action,clientIp(req),subject);
  if(!limit.ok){res.setHeader('Retry-After',String(limit.retryAfter));return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});}
  if(!['photo','business_image'].includes(b.action)&&Buffer.byteLength(JSON.stringify(b))>4000)return res.status(400).json({error:'Solicitud inválida.'});
+ if(b.action.startsWith('schedule_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await schedulesFor(await verifiedIdentity(session),b));}
  if(b.action.startsWith('service_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});return res.status(200).json(await servicesFor(await verifiedIdentity(session),b));}
  if(b.action.startsWith('business_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);if(b.action==='business_image'){if(typeof b.image!=='string'||b.image.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.image))return res.status(400).json({error:'Imagen inválida.'});b.bytes=Buffer.from(b.image,'base64');if(!validJpeg(b.bytes))return res.status(400).json({error:'Selecciona una imagen JPEG válida.'});}return res.status(200).json(await businessesFor(u,b));}
  if(b.action.startsWith('vehicles_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(session);return res.status(200).json(await vehiclesFor(u.localId,b));}
@@ -169,6 +171,7 @@ export default async function handler(req,res){
  const remember=b.remember===true;sessionCookies(res,auth.idToken,auth.refreshToken,remember,Date.now()+(remember?30*86400000:12*3600000));
  return res.status(200).json({profile:p,verificationSent});
  }catch(e){
+ if(e.scheduleStatus)return res.status(e.scheduleStatus).json({error:e.message});
  if(e.serviceStatus)return res.status(e.serviceStatus).json({error:e.message});
  if(e.businessStatus)return res.status(e.businessStatus).json({error:e.message});
  if(e.vehicleStatus)return res.status(e.vehicleStatus).json({error:e.message});
