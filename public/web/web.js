@@ -442,11 +442,35 @@ function updateScroll() {
   if (heroEnd > 0) {
     hero.style.setProperty('--hero-shift', reducedMotion.matches ? 0 : Math.min(27, scrollY * .055));
   }
+  updateMasthead();
   navLinks.forEach((link, index) => {
     if (index === current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
 }
+
+// Header: slide out while scrolling down, glide back in on any scroll up.
+const masthead = document.querySelector('.masthead');
+let lastScrollY = Math.max(0, scrollY);
+let scrollTravel = 0;
+function updateMasthead() {
+  const y = Math.max(0, scrollY);
+  const delta = y - lastScrollY;
+  lastScrollY = y;
+  masthead.classList.toggle('is-scrolled', y > 24);
+  const menuOpen = languagePanel.open || (compactNav.matches && navPanel.open) || Boolean(masthead.querySelector(':focus-visible'));
+  if (y < innerHeight * .25 || menuOpen) {
+    scrollTravel = 0;
+    masthead.classList.remove('is-hidden');
+    return;
+  }
+  scrollTravel = Math.sign(delta) === Math.sign(scrollTravel) ? scrollTravel + delta : delta;
+  if (scrollTravel > 14) masthead.classList.add('is-hidden');
+  else if (scrollTravel < -6) masthead.classList.remove('is-hidden');
+}
+masthead.addEventListener('focusin', event => {
+  if (event.target.matches(':focus-visible')) masthead.classList.remove('is-hidden');
+});
 
 function queueScrollUpdate() {
   if (pendingFrame) return;
