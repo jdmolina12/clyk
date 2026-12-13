@@ -1,185 +1,65 @@
 'use strict';
 
-// Locations and business information from the Clyk car wash catalog.
-const carWashRecords = [
-  {
-    "id": "car-wash-pacific",
-    "name": "Car Wash Pacific",
-    "area": "Las Lajas",
-    "address": "Ctra. Panamericana 48-14, Las Lajas, Panamá Oeste",
-    "coordinates": [
-      8.5454697,
-      -79.9142631
-    ],
+// Display assets, Google Place IDs and published reference information.
+const directoryProfiles = {
+  "car-wash-pacific": {
     "placeId": "ChIJZ_e6WgDvrI8RGkX-fjMAtHA",
-    "serviceIds": [
-      "wash",
-      "interior"
-    ],
     "initials": "CP",
     "logo": "car-wash-pacific.webp",
-    "phone": "+50766410668",
-    "instagram": "https://www.instagram.com/carwashpacific/",
     "hours": [
       "Lun–sáb 07:30–20:30 · Dom 07:30–15:00",
       "Mon–Sat 07:30–20:30 · Sun 07:30–15:00"
     ],
     "publishedRates": true
   },
-  {
-    "id": "car-wash-alexis507",
-    "name": "Car Wash Alexis507",
-    "area": "Chame",
-    "address": "H4Q8+82R, Chame, Provincia de Panamá Oeste",
-    "coordinates": [
-      8.5883403,
-      -79.8850408
-    ],
+  "car-wash-alexis507": {
     "placeId": "ChIJYW08PADvrI8RmbIynP1wEdU",
-    "serviceIds": [
-      "wash"
-    ],
-    "initials": "AX",
-    "instagram": "https://www.instagram.com/carwashalexis507/"
+    "initials": "AX"
   },
-  {
-    "id": "lava-auto-superclean",
-    "name": "Lava Auto Súper Clean",
-    "area": "Chame",
-    "address": "H4Q7+XPC, Chame, Provincia de Panamá Oeste",
-    "coordinates": [
-      8.5899268,
-      -79.8857227
-    ],
+  "lava-auto-superclean": {
     "placeId": "ChIJj68pXgDvrI8RFvRnhX21aQc",
-    "serviceIds": [
-      "wash"
-    ],
-    "initials": "SC",
-    "instagram": "https://www.instagram.com/lavaauto_super_clean/"
+    "initials": "SC"
   },
-  {
-    "id": "emir-car-wash",
-    "name": "EMIR Car Wash",
-    "area": "Chame",
-    "address": "Ctra. Panamericana 9-5, Chame, Provincia de Panamá Oeste",
-    "coordinates": [
-      8.5918552,
-      -79.8862053
-    ],
+  "emir-car-wash": {
     "placeId": "ChIJlxTHZwDvrI8Ra6-8_2t-Wf8",
-    "serviceIds": [
-      "wash"
-    ],
-    "initials": "EM",
-    "instagram": "https://www.instagram.com/emir_car_wash/"
+    "initials": "EM"
   },
-  {
-    "id": "lava-auto-krlito",
-    "name": "Lava Auto Krlito",
-    "area": "Coloncito",
-    "address": "Frente a la Entrada de Gorgona, Coloncito",
-    "coordinates": [
-      8.5650878,
-      -79.8905747
-    ],
+  "lava-auto-krlito": {
     "placeId": "ChIJC7ApyIXvrI8RDPL6InNpZSU",
-    "serviceIds": [
-      "wash",
-      "detailing"
-    ],
     "initials": "KR",
     "hours": [
       "Lun–jue 08:00–21:00 · Vie–sáb 08:00–21:30 · Dom 08:00–18:00",
       "Mon–Thu 08:00–21:00 · Fri–Sat 08:00–21:30 · Sun 08:00–18:00"
-    ],
-    "phone": "+50760204419"
+    ]
   },
-  {
-    "id": "eco-service",
-    "name": "Eco Service & Car Wash",
-    "area": "Coloncito",
-    "address": "H35X+XM4, Ctra. Panamericana, Coloncito, Provincia de Panamá Oeste",
-    "coordinates": [
-      8.5598818,
-      -79.9007925
-    ],
+  "eco-service": {
     "placeId": "ChIJ683tOsbvrI8RZLBZbM8sT5Y",
-    "serviceIds": [
-      "wash",
-      "detailing",
-      "oil",
-      "ac",
-      "alignment",
-      "inspection"
-    ],
     "initials": "EC",
-    "logo": "eco-service.webp",
-    "phone": "+50766578947"
+    "logo": "eco-service.webp"
   },
-  {
-    "id": "wash-and-play",
-    "name": "Wash & Play",
-    "area": "Nueva Gorgona",
-    "address": "Plaza Coronado Center, Nueva Gorgona, Provincia de Panamá Oeste",
-    "coordinates": [
-      8.5608383,
-      -79.9018817
-    ],
+  "wash-and-play": {
     "placeId": "ChIJXb3g0RPvrI8Rx7hRpdyhZa4",
-    "serviceIds": [
-      "wash",
-      "detailing"
-    ],
     "initials": "WP",
     "logo": "wash-and-play.webp",
     "hours": [
       "Lun–vie 07:00–19:00 · Sáb 07:00–13:00 · Dom cerrado",
       "Mon–Fri 07:00–19:00 · Sat 07:00–13:00 · Sun closed"
-    ],
-    "phone": "+50766443285",
-    "instagram": "https://www.instagram.com/washnplaypty/"
+    ]
   },
-  {
-    "id": "west-car-wash-coronado",
-    "name": "West Car Wash | Coronado",
-    "area": "Las Lajas",
-    "address": "G3WQ+RG2, Las Lajas, Provincia de Panamá Oeste",
-    "coordinates": [
-      8.5467959,
-      -79.9112152
-    ],
+  "west-car-wash-coronado": {
     "placeId": "ChIJFzHBU7GprI8RBLwh5HLdRqc",
-    "serviceIds": [
-      "wash",
-      "used-tires",
-      "tire-change"
-    ],
-    "initials": "WC",
-    "instagram": "https://www.instagram.com/westcarwashcoronado/"
+    "initials": "WC"
   },
-  {
-    "id": "lava-auto-las-uvas",
-    "name": "Lava Auto Las Uvas",
-    "area": "Las Uvas, San Carlos",
-    "address": "F2RR+HJF, Calle principal las uvas despues de la tienda a mano derecha panama, San Carlos",
-    "coordinates": [
-      8.4914358,
-      -79.9584397
-    ],
+  "lava-auto-las-uvas": {
     "placeId": "ChIJN--dNyL7rI8R49Su9vNk23U",
-    "serviceIds": [
-      "wash"
-    ],
     "initials": "LU",
     "hours": [
       "Lun–dom 08:00–21:00",
       "Mon–Sun 08:00–21:00"
     ],
-    "phone": "+50767212112",
     "waze": "https://www.waze.com/live-map/directions/pa/provincia-de-panama-oeste/san-carlos/lava-auto-las-uvas?to=place.ChIJN--dNyL7rI8R49Su9vNk23U"
   }
-];
+};
 const carWashServices = {
   wash: {category: 'car-wash', title: ['Lavado regular', 'Regular wash']},
   interior: {category: 'detailing', title: ['Limpieza de interiores', 'Interior cleaning']},
@@ -229,11 +109,25 @@ function merchantGoogleUrl(business, directions = false, navigate = false) {
   return url.href;
 }
 
-const directoryBusinesses = carWashRecords.map(record => ({
-  ...record,
-  province: 'Panamá Oeste',
-  address: [record.address, record.address],
-  hours: record.hours || ['Horario por confirmar', 'Hours to be confirmed'],
-  services: record.serviceIds.map(id => carWashServices[id]),
-  logo: record.logo ? '/web/web-assets/merchants/' + record.logo : undefined,
-}));
+function directoryBusiness(record) {
+  const profile = directoryProfiles[record.id] || {};
+  const phone = /^\+?\d{7,15}$/.test(record.phone) ? '+' + record.phone.replace(/^\+/, '') : '';
+  const initials = record.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
+  const instagram = /^https:\/\/www\.instagram\.com\/[\w.]+\/?$/i.test(record.website) ? record.website : '';
+  return {
+    ...record,
+    ...profile,
+    isDirectory: true,
+    initials: profile.initials || initials,
+    address: [record.address, record.address],
+    hours: profile.hours || ['Horario por confirmar', 'Hours to be confirmed'],
+    logo: profile.logo ? '/web/web-assets/merchants/' + profile.logo : undefined,
+    phone,
+    instagram,
+    services: record.services.map(service => {
+      const key = service.id.slice(record.id.length + 1);
+      const titles = carWashServices[key]?.title;
+      return {...service, title: [service.name, titles?.[0] === service.name ? titles[1] : service.name]};
+    }),
+  };
+}
