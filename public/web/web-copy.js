@@ -1,7 +1,7 @@
 'use strict';
 
 const englishCopy = {
-  showcaseTitle:'Demo businesses', showcaseIntro:'10 fictional businesses to explore services and try the booking process through checkout. No real charges.',
+  showcaseTitle:'Car washes in Panamá Oeste', showcaseIntro:'Browse services, compare estimated prices, and get directions to each car wash. Confirm prices and availability with the business.',
   languageFooter:'Language',
   registerVehicle:'My vehicles', merchantQuestion:'Own an automotive business?', merchantAnswer:'Create an account and submit your business for approval from your profile.', merchantJoin:'Register my business', footerBrand:'Clyk · Panama', privacyLink:'Privacy', termsLink:'Terms of service',
   description: 'Find automotive services by province or nearby and request your next appointment with Clyk.',
