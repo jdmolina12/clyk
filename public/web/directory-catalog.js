@@ -13,6 +13,7 @@ const directoryProfiles = {
     "publishedRates": true
   },
   "car-wash-alexis507": {
+    "logo": "car-wash-alexis507.webp",
     "placeId": "ChIJYW08PADvrI8RmbIynP1wEdU",
     "initials": "AX"
   },
@@ -25,6 +26,7 @@ const directoryProfiles = {
     "initials": "EM"
   },
   "lava-auto-krlito": {
+    "logo": "lava-auto-krlito.webp",
     "placeId": "ChIJC7ApyIXvrI8RDPL6InNpZSU",
     "initials": "KR",
     "hours": [
@@ -47,6 +49,7 @@ const directoryProfiles = {
     ]
   },
   "west-car-wash-coronado": {
+    "logo": "west-car-wash-coronado.webp",
     "placeId": "ChIJFzHBU7GprI8RBLwh5HLdRqc",
     "initials": "WC"
   },

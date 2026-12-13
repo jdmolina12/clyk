@@ -61,7 +61,7 @@ const englishCopy = {
   mapLoading: 'Loading map…',
   mapRetry: 'Try again',
   mapSearchLabel: 'Search Clyk businesses',
-  mapSearchPlaceholder: 'E.g. business name',
+  mapSearchPlaceholder: 'E.g. Car Wash Pacific',
   mapHint: 'Select a pin for services and directions.',
   faqFirst: 'Frequently',
   faqAccent: 'asked questions.',
