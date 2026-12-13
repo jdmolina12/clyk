@@ -21,6 +21,10 @@
 4. Integrar el PR en `main` despliega directamente a producción. Las ramas de PR tienen los despliegues Git de Vercel desactivados.
 5. Comprueba el commit publicado y las rutas afectadas en el dominio oficial antes de cerrar el ticket. Si el cambio falla, revierte el PR y verifica el despliegue de recuperación.
 
+## Fichas informativas en Servicios
+
+Las fichas informativas usan el estado `listed` en `Businesses` y en sus filas de `Services`. Vincula cada servicio con su comercio y con una categoría activa. Deja vacíos los precios y las duraciones sin confirmar. El catálogo público muestra estas fichas en la búsqueda y en el mapa cuando tienen coordenadas. Las reservas siguen usando servicios activos de comercios activos y verificados.
+
 ## Configuración de Vercel
 
 - `CLYK_PUBLIC_ORIGIN` autoriza el origen del formulario oficial.

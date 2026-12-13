@@ -87,13 +87,7 @@ async function requestLocation({scroll = false} = {}) {
   const location = await readCatalogLocation({precise: true});
   if (request !== locationRequest) return;
 
-  const searchOrigin = {
-    latitude: Math.round(location.latitude * 100) / 100,
-    longitude: Math.round(location.longitude * 100) / 100,
-  };
-  nearbyDistances = location.status === 'nearby' ? nearbyCatalogDistances(searchOrigin, [
-    ...[...directoryBusinesses, ...liveMapBusinesses()].map(business => [business.id, business.coordinates]),
-  ]) : undefined;
+  nearbyDistances = location.status === 'nearby' ? catalogDistances(location) : undefined;
   finishLocation(location.status);
   publishVisitorLocation(location);
 }
@@ -122,7 +116,15 @@ function options(select, values) {
 }
 
 function businessLink(label,href,className=''){const a=make('a',className,label);a.href=href;return a;}
-let liveServices=[],liveCatalogFailed=false,liveCatalogLoading=true;
+let liveServices = [];
+let directoryBusinesses = [];
+let catalogFailed = false;
+let catalogLoading = true;
+
+function catalogDistances(location) {
+  const businesses = [...directoryBusinesses, ...liveMapBusinesses()].filter(business => business.coordinates);
+  return nearbyCatalogDistances(location, businesses.map(business => [business.id, business.coordinates]));
+}
 function liveMapBusinesses(){
  const grouped=new Map();
  for(const s of liveServices){if(!Array.isArray(s.coordinates)||s.coordinates.length!==2||!s.coordinates.every(Number.isFinite))continue;
@@ -165,7 +167,7 @@ function directoryRates(business) {
     details.append(make('h5', '', say(...title)));
     const list = make('dl', 'directory-rate-list');
     for (const [label, price] of rates) {
-      const row = make('div', 'showcase-service-row');
+      const row = make('div', 'directory-rate-row');
       row.append(make('dt', '', say(...label)), make('dd', '', money(price)));
       list.append(row);
     }
@@ -183,18 +185,23 @@ function directoryRates(business) {
 const openDirectoryCards = new Set();
 
 function directoryCard(business) {
-  const card = make('article', 'service-card showcase-card directory-card');
+  const card = make('article', 'service-card directory-card');
   card.id = business.id;
   card.dataset.businessId = business.id;
   const header = make('div', 'directory-card-header');
   const identity = make('div', 'directory-identity');
-  identity.append(make('h4', '', business.name), make('p', 'service-shop', business.area + ' · ' + business.province));
+  identity.append(make('h3', '', business.name), make('p', 'service-shop', business.area + ' · ' + business.province));
   header.append(merchantAvatar(business, 'merchant-avatar'), identity);
   const price = make('p', 'directory-price');
-  price.append(make('strong', '', say('Lavado desde ', 'Wash from ') + money(business.publishedRates ? 5 : 4)),
-    make('small', '', business.publishedRates
-      ? say('Según tarifario publicado', 'From the published price list')
-      : say('Precio de referencia', 'Estimated price')));
+  const washPrice = business.services.find(service => service.category === 'car-wash' && Number.isFinite(service.price))?.price;
+  if (washPrice) {
+    price.append(make('strong', '', say('Lavado desde ', 'Wash from ') + money(washPrice)),
+      make('small', '', business.publishedRates
+        ? say('Según tarifario publicado', 'From the published price list')
+        : say('Precio de referencia', 'Estimated price')));
+  } else {
+    price.append(make('strong', '', say('Consultar precio', 'Ask for pricing')));
+  }
   const details = make('details', 'directory-profile');
   details.open = openDirectoryCards.has(business.id);
   details.addEventListener('toggle', () => {
@@ -206,53 +213,105 @@ function directoryCard(business) {
   const contacts = make('div', 'directory-contacts');
   const map = businessLink(say('Ver en Clyk Map', 'View in Clyk Map'), '#mapa', 'button button-outline');
   map.addEventListener('click', () => document.dispatchEvent(new CustomEvent('clyk:show-business', {detail: business.id})));
-  contacts.append(map, externalMerchantLink('Google Maps', merchantGoogleUrl(business), 'button button-outline'));
+  if (business.coordinates) {
+    contacts.append(map, externalMerchantLink('Google Maps', merchantGoogleUrl(business), 'button button-outline'));
+  }
   if (business.phone) contacts.append(businessLink(say('Llamar', 'Call'), 'tel:' + business.phone, 'button button-outline'));
   if (business.instagram) contacts.append(externalMerchantLink('Instagram', business.instagram, 'button button-outline'));
   if (business.waze) contacts.append(externalMerchantLink('Waze', business.waze, 'button button-outline'));
   details.append(make('summary', '', say('Ver ficha', 'View details')),
     make('p', 'directory-address', say(...business.address)),
     make('p', 'directory-hours', say(...business.hours)), offerings, directoryRates(business), contacts);
-  const directions = externalMerchantLink(say('Cómo llegar', 'Directions'), merchantGoogleUrl(business, true), 'button button-lime directory-directions');
-  card.append(header, price, directions, details);
+  card.append(header, price);
+  if (business.coordinates) {
+    card.append(externalMerchantLink(say('Cómo llegar', 'Directions'), merchantGoogleUrl(business, true), 'button button-lime directory-directions'));
+  }
+  card.append(details);
   return card;
 }
 
-function renderDirectory() {
-  const target = byId('showcase-results');
+function renderResults() {
   const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
-  const matching = directoryBusinesses.filter(business =>
-    (!nearbyDistances || nearbyDistances.has(business.id))
-    && (category === 'all' || business.services.some(service => service.category === category))
-    && terms.every(term => normalize([
-      business.name, business.province, business.area, ...business.address,
-      ...business.services.flatMap(service => service.title),
-    ].join(' ')).includes(term)));
-  if (nearbyDistances) matching.sort((a, b) => nearbyDistances.get(a.id) - nearbyDistances.get(b.id));
-  target.replaceChildren(...matching.map(directoryCard));
-  if (!matching.length) {
-    target.append(make('p', 'empty', say('No hay lavaautos con estos filtros.', 'No car washes match these filters.')));
+  const matchesText = fields => {
+    const text = normalize(fields.join(' '));
+    return terms.every(term => text.includes(term));
+  };
+  const matchesLocation = (id, area) => nearbyDistances ? nearbyDistances.has(id) : area === province.value;
+  const matchesCategory = value => category === 'all' || category === value;
+
+  const services = liveServices.filter(service =>
+    matchesLocation(service.business_id, service.province)
+    && matchesCategory(service.category_slug)
+    && matchesText([service.name, service.description, service.business_name, service.district, service.category_name, service.address]));
+  const businesses = directoryBusinesses.filter(business =>
+    matchesLocation(business.id, business.province)
+    && business.services.some(service => matchesCategory(service.category))
+    && matchesText([business.name, business.province, business.area, ...business.address,
+      ...business.services.flatMap(service => service.title)]));
+
+  const entries = [
+    ...services.map(service => ({id: service.business_id, card: () => serviceCard(service)})),
+    ...businesses.map(business => ({id: business.id, card: () => directoryCard(business)})),
+  ];
+  if (nearbyDistances) entries.sort((a, b) => nearbyDistances.get(a.id) - nearbyDistances.get(b.id));
+  const place = nearbyDistances ? say(' cerca de ti', ' near you') : say(' en ', ' in ') + province.value;
+  const count = entries.length;
+  const label = count === 1 ? say(' resultado', ' result') : say(' resultados', ' results');
+  const status = byId('results-status');
+  status.textContent = catalogLoading ? say('Cargando servicios…', 'Loading services…')
+    : catalogFailed ? say('Catálogo no disponible', 'Catalog unavailable') : count + label + place;
+  showMore.hidden = count <= limit;
+  if (count) {
+    results.replaceChildren(...entries.slice(0, limit).map(entry => entry.card()));
+    return;
   }
+
+  const empty = make('div', 'empty');
+  const message = catalogLoading ? say('Cargando catálogo…', 'Loading catalog…')
+    : catalogFailed ? say('No pudimos cargar el catálogo. Intenta nuevamente.', 'Unable to load the catalog. Try again.')
+    : nearbyDistances ? say('No hay resultados a menos de 20 km. Puedes elegir una provincia.', 'No matches within 20 km. You can choose a province.')
+    : say('No encontramos resultados con estos filtros.', 'No matches for these filters.');
+  empty.append(make('p', '', message));
+  if (!catalogLoading) {
+    const button = make('button', 'button button-outline',
+      catalogFailed ? say('Reintentar', 'Retry') : say('Quitar filtros', 'Clear filters'));
+    button.type = 'button';
+    if (catalogFailed) button.onclick = loadLiveCatalog;
+    else button.dataset.reset = '';
+    empty.append(button);
+  }
+  results.replaceChildren(empty);
 }
 
-function renderResults(){
- renderDirectory();
- const terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
- const matching=liveServices.filter(s=>(nearbyDistances?nearbyDistances.has(s.business_id):s.province===province.value)&&(category==='all'||s.category_slug===category)&&terms.every(t=>normalize([s.name,s.description,s.business_name,s.district,s.category_name,s.address].join(' ')).includes(t)));
- if(nearbyDistances)matching.sort((a,b)=>nearbyDistances.get(a.business_id)-nearbyDistances.get(b.business_id));
- const place=nearbyDistances?say(' cerca de ti',' near you'):say(' en ',' in ')+province.value;
- byId('results-status').textContent=liveCatalogLoading?say('Cargando servicios…','Loading services…'):matching.length+(matching.length===1?say(' servicio',' service'):say(' servicios',' services'))+place;
- if(matching.length)results.replaceChildren(...matching.slice(0,limit).map(serviceCard));
- else {const empty=make('div','empty');empty.append(make('p','',liveCatalogLoading?say('Cargando catálogo…','Loading catalog…'):liveCatalogFailed?say('No pudimos cargar los servicios. Intenta nuevamente.','Unable to load services. Try again.'):nearbyDistances?say('No hay servicios con ubicación registrada en este radio. Puedes elegir una provincia.','No services with a registered location in this radius. Choose a province.'):say('No hay servicios publicados con estos filtros.','No published services match these filters.')));
- if(liveCatalogFailed){const retry=make('button','button button-outline',say('Reintentar','Retry'));retry.type='button';retry.onclick=loadLiveCatalog;empty.append(retry);}
- else if(!liveCatalogLoading){const reset=make('button','button button-outline',say('Quitar filtros','Clear filters'));reset.type='button';reset.dataset.reset='';empty.append(reset);}results.replaceChildren(empty);}
- showMore.hidden=matching.length<=limit;
-}
-async function loadLiveCatalog(){
- liveCatalogLoading=true;renderResults();
- try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error('catalog');const d=await r.json();liveServices=Array.isArray(d.services)?d.services:[];liveCatalogFailed=false;
- if(nearbyDistances&&visitorLocation?.status==='nearby')nearbyDistances=nearbyCatalogDistances(visitorLocation,[...directoryBusinesses, ...liveMapBusinesses()].map(b => [b.id, b.coordinates]));
- }catch{liveCatalogFailed=true;}finally{liveCatalogLoading=false;renderResults();document.dispatchEvent(new Event('clyk:catalog'));}
+async function loadLiveCatalog() {
+  catalogLoading = true;
+  catalogFailed = false;
+  renderResults();
+  let linkedBusiness;
+  try {
+    const response = await fetch('/api/catalog', {cache: 'no-store'});
+    if (!response.ok) throw new Error('Catalog unavailable');
+    const data = await response.json();
+    liveServices = Array.isArray(data.services) ? data.services : [];
+    directoryBusinesses = Array.isArray(data.directory) ? data.directory.map(directoryBusiness) : [];
+    linkedBusiness = directoryBusinesses.find(business => '#' + business.id === location.hash);
+    if (linkedBusiness) {
+      openDirectoryCards.add(linkedBusiness.id);
+      if (!requestedProvince) province.value = linkedBusiness.province;
+      if (!search.value) search.value = linkedBusiness.name;
+    } else if (!provinceSelected && !nearbyDistances) {
+      const available = new Set([...liveServices, ...directoryBusinesses].map(entry => entry.province));
+      if (!available.has(province.value)) province.value = provinces.find(name => available.has(name)) || province.value;
+    }
+    if (nearbyDistances && visitorLocation?.status === 'nearby') nearbyDistances = catalogDistances(visitorLocation);
+  } catch {
+    catalogFailed = true;
+  } finally {
+    catalogLoading = false;
+    renderResults();
+    if (linkedBusiness) byId(linkedBusiness.id)?.scrollIntoView({block: 'start'});
+    document.dispatchEvent(new Event('clyk:catalog'));
+  }
 }
 function applyFilters() {
   limit = pageSize;
@@ -274,8 +333,7 @@ options(province, provinces);
 const requestedProvince = new URLSearchParams(location.search).get('provincia');
 province.value = provinces.includes(requestedProvince) ? requestedProvince : 'Panamá';
 search.value=(new URLSearchParams(location.search).get('buscar')||'').slice(0,100);
-const linkedDirectoryBusiness = directoryBusinesses.find(business => '#' + business.id === location.hash);
-if (linkedDirectoryBusiness) openDirectoryCards.add(linkedDirectoryBusiness.id);
+let provinceSelected = provinces.includes(requestedProvince);
 filters.append(...categories.map(item => {
   const button = make('button', 'filter', item.name);
   button.type = 'button';
@@ -295,13 +353,16 @@ search.form.addEventListener('submit', event => {
   applyFilters();
   byId('results-status').scrollIntoView({block: 'nearest'});
 });
-province.addEventListener('change', useProvince);
+province.addEventListener('change', () => {
+  provinceSelected = true;
+  useProvince();
+});
 search.addEventListener('input', applyFilters);
 showMore.addEventListener('click', () => {
   const oldLimit = limit;
   limit += pageSize;
   renderResults();
-  results.children[oldLimit]?.querySelector('button')?.focus();
+  results.children[oldLimit]?.querySelector('a, button, summary')?.focus();
 });
 
 results.addEventListener('click', event => {
