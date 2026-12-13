@@ -11,6 +11,7 @@ const mapNearby = byId('map-nearby');
 const mapNearbyStatus = byId('map-nearby-status');
 const mapSearch = byId('map-search');
 const mapDirectory = byId('map-businesses');
+const mapDirectoryTravel = byId('map-directory-travel');
 function mapBusinesses() {
   const listed = directoryBusinesses.filter(business => business.coordinates);
   const ids = new Set(listed.map(business => business.id));
@@ -22,7 +23,10 @@ function mapBusinesses() {
 let businessesOnMap = mapBusinesses();
 const pinsOnMap = new Map();
 const mapIcons = {default: '/web/web-assets/map-pin-lime.svg', selected: '/web/web-assets/map-pin-violet.svg'};
-const mapStart = {center: [-79.922, 8.544], zoom: 11.7};
+const mapStart = {center: [-80, 8.5], zoom: 5.5};
+const countryBounds = [[-83.1, 7.1], [-77.05, 9.85]];
+const westPanamaView = {center: [-79.922, 8.544], zoom: 11.7};
+const mapPadding = {top: 72, bottom: 42, left: 36, right: 36};
 let clykMap;
 let mapStatus = 'loading';
 let mapLibrary;
@@ -35,6 +39,11 @@ let usingMapLocation = false;
 let routeEstimate;
 let routePending = false;
 let lastRouteRequest = -Infinity;
+let mapInView = false;
+let introPlayed = false;
+let introTimer;
+let directoryTravel;
+
 
 function renderMapStatus() {
   const failed = mapStatus === 'failed';
@@ -50,36 +59,67 @@ function renderMapStatus() {
   ) : say('Cargando mapa…', 'Loading map…');
 }
 
-function centerOnVisitor() {
-  if (mapStatus !== 'ready' || visitorLocation?.status !== 'nearby') return;
-  clykMap.easeTo({
-    center: [visitorLocation.longitude, visitorLocation.latitude],
-    zoom: mapStart.zoom,
-    duration: reducedMotion.matches ? 0 : 540,
-  });
-}
-
-function fitDirectoryMap(duration = 0) {
-  const points = directoryBusinesses.filter(business => business.coordinates)
-    .map(business => business.coordinates.slice().reverse());
-  if (!points.length) {
-    clykMap.easeTo({...mapStart, duration});
-    return;
-  }
+function cameraForPoints(points) {
   const bounds = new mapLibrary.LngLatBounds(points[0], points[0]);
   for (const point of points.slice(1)) bounds.extend(point);
-  clykMap.fitBounds(bounds, {padding: {top: 75, bottom: 46, left: 29, right: 29},
-    maxZoom: 13.15, duration, linear: true});
+  return clykMap.cameraForBounds(bounds, {padding: mapPadding, maxZoom: 13.15});
+}
+
+function nearbyMapBusinesses(origin) {
+  if (!origin) return new Map();
+  return nearbyCatalogDistances(origin, businessesOnMap.map(business => [business.id, business.coordinates]));
+}
+
+function regionalCamera() {
+  const origin = visitorLocation?.status === 'nearby' ? visitorLocation : undefined;
+  if (origin) {
+    const center = [origin.longitude, origin.latitude];
+    const nearby = nearbyMapBusinesses(origin);
+    const points = businessesOnMap.filter(business => nearby.has(business.id))
+      .map(business => business.coordinates.slice().reverse());
+    return points.length ? cameraForPoints([center, ...points]) : {center, zoom: 12.6};
+  }
+  const points = businessesOnMap.filter(business => business.isDirectory)
+    .map(business => business.coordinates.slice().reverse());
+  return points.length ? cameraForPoints(points) : westPanamaView;
+}
+
+function approachMap(duration) {
+  if (mapStatus !== 'ready') return;
+  const camera = regionalCamera() || westPanamaView;
+  if (reducedMotion.matches || !duration) clykMap.jumpTo(camera);
+  else clykMap.flyTo({...camera, duration, curve: 1.18});
+}
+
+function startMapIntro() {
+  if (!mapInView || mapStatus !== 'ready' || introPlayed || introTimer) return;
+  if (reducedMotion.matches) {
+    introPlayed = true;
+    approachMap(0);
+    return;
+  }
+  // Leave the country view on screen briefly before starting the approach.
+  introTimer = setTimeout(() => {
+    introTimer = undefined;
+    introPlayed = true;
+    approachMap(1250);
+  }, 460);
+}
+
+function takeMapControl() {
+  clearTimeout(introTimer);
+  introTimer = undefined;
+  introPlayed = true;
 }
 
 function showNearbyBusinesses() {
   if (mapStatus !== 'ready') return;
+  takeMapControl();
   currentBusiness = undefined;
   renderMapDetails();
   syncMapSelection();
   const origin = visitorLocation?.status === 'nearby' ? visitorLocation : undefined;
-  const nearby = origin ? nearbyCatalogDistances(origin, businessesOnMap.map(business =>
-    [business.id, business.coordinates])) : undefined;
+  const nearby = origin ? nearbyMapBusinesses(origin) : undefined;
   const places = businessesOnMap.filter(business => !nearby || nearby.has(business.id));
   mapNearbyStatus.hidden = !origin || places.length > 0;
   mapLocationStatus.hidden = true;
@@ -87,7 +127,7 @@ function showNearbyBusinesses() {
   const points = places.map(business => business.coordinates.slice().reverse());
   if (origin) points.push([origin.longitude, origin.latitude]);
   if (!points.length) return;
-  const zoom = Math.min(13.15, clykMap.getZoom());
+  const zoom = 13.15;
   if (points.length === 1) {
     clykMap.easeTo({center: points[0], zoom, duration});
   } else {
@@ -162,8 +202,9 @@ function renderDriveTime() {
   const business = currentBusiness;
   const located = visitorLocation?.status === 'nearby';
   const canEstimate = located && visitorLocation.accuracy <= 500;
-  const estimate = routeEstimate?.business === business && routeEstimate.origin === visitorLocation
-    ? routeEstimate : undefined;
+  const directoryMinutes = directoryTravel?.origin === visitorLocation && directoryTravel?.minutes?.get(business.id);
+  const estimate = directoryMinutes ? {status: 'ready', minutes: directoryMinutes}
+    : routeEstimate?.business?.id === business.id && routeEstimate.origin === visitorLocation ? routeEstimate : undefined;
   const control = make('button', '', canEstimate
     ? say('Calcular tiempo en auto', 'Estimate drive time')
     : located ? say('Actualizar ubicación', 'Refresh location')
@@ -224,6 +265,7 @@ function syncMapSelection() {
     pin.node.setAttribute('aria-expanded', String(selected));
     pin.image.src = selected ? mapIcons.selected : mapIcons.default;
   }
+  placeMapLabels();
   for (const button of mapDirectory.querySelectorAll('[data-map-business]')) {
     button.setAttribute('aria-expanded', String(button.dataset.mapBusiness === currentBusiness?.id));
   }
@@ -267,8 +309,8 @@ function renderMapDetails() {
   facts.append(hours, make('p', '', offerings));
 
   const actions = make('div', 'map-detail-actions');
-  const directions = businessLink(say('Cómo llegar', 'Directions'), merchantGoogleUrl(business, true), 'button button-lime');
-  const navigate = businessLink(say('Iniciar ruta', 'Start navigation'), merchantGoogleUrl(business, true, true), 'button button-outline');
+  const directions = businessLink(say('Cómo llegar', 'Directions'), merchantGoogleUrl(business, true), 'button map-service-link');
+  const navigate = businessLink(say('Iniciar ruta', 'Start navigation'), merchantGoogleUrl(business, true, true), 'map-secondary-link');
   for (const link of [directions, navigate]) {
     link.target = '_blank';
     link.rel = 'noopener';
@@ -277,8 +319,8 @@ function renderMapDetails() {
   target.searchParams.set('provincia', business.province);
   target.searchParams.set('buscar',business.name);
   target.hash = business.isDirectory ? business.id : 'servicios';
-  const label = business.isDirectory ? say('Ver ficha', 'View details') : say('Ver ficha y reservar', 'View listing and book');
-  const services = businessLink(label, target.href, 'button map-service-link');
+  const services = businessLink(say('Ver planes', 'View plans'), target.href, 'button button-lime');
+  const reserveOptions = liveServices.filter(service => service.business_id === business.id);
   services.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -290,15 +332,36 @@ function renderMapDetails() {
       : [...results.querySelectorAll('[data-business-id]')].find(node => node.dataset.businessId === business.id);
     if (listing) {
       const profile = listing.querySelector('details');
-      if (profile) profile.open = true;
+      if (profile) {
+        profile.open = true;
+        profile.querySelector('.directory-rates').open = true;
+      }
       listing.tabIndex = -1;
       listing.focus({preventScroll: true});
       listing.scrollIntoView({block: 'start'});
     }
   });
-  actions.append(directions, navigate, services);
-  if (business.isDirectory) {
-    actions.append(externalMerchantLink('Google Maps', merchantGoogleUrl(business), 'button button-outline'));
+  actions.append(services);
+  if (reserveOptions.length === 1) {
+    actions.append(businessLink(say('Reservar', 'Book'), '/reservar?service_id='
+      + encodeURIComponent(reserveOptions[0].id), 'button map-service-link'));
+    directions.className = 'map-secondary-link';
+    linksInSecondRow(actions, directions, navigate);
+  } else {
+    actions.append(directions);
+    if (reserveOptions.length > 1) {
+      const reserve = businessLink(say('Reservar', 'Book'), target.href, 'map-secondary-link');
+      reserve.addEventListener('click', event => {
+        if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault();
+          services.click();
+        }
+      });
+      linksInSecondRow(actions, reserve, navigate);
+    } else {
+      const google = externalMerchantLink('Google Maps', merchantGoogleUrl(business), 'map-secondary-link');
+      linksInSecondRow(actions, google, navigate);
+    }
   }
   const driveTime = make('div', 'map-drive-time');
   driveTime.id = 'map-drive-time';
@@ -314,6 +377,12 @@ function renderMapDetails() {
   renderDriveTime();
 }
 
+function linksInSecondRow(actions, ...links) {
+  const row = make('div', 'map-secondary-actions');
+  row.append(...links);
+  actions.append(row);
+}
+
 function centerOnBusiness(business) {
   if (mapStatus !== 'ready') return;
   const view = {center: business.coordinates.slice().reverse(), zoom: Math.max(16.25, clykMap.getZoom()), offset: [0, -88]};
@@ -323,6 +392,7 @@ function centerOnBusiness(business) {
 }
 
 function openMapBusiness(business, trigger, keyboard = false, scroll = false) {
+  takeMapControl();
   mapNearbyStatus.hidden = true;
   currentBusiness = business;
   lastMapTrigger = trigger;
@@ -342,11 +412,21 @@ function visibleMapBusinesses() {
 }
 
 function renderMapDirectory() {
+  const origin = visitorLocation?.status === 'nearby' ? visitorLocation : undefined;
+  const distances = nearbyMapBusinesses(origin);
+  const travel = directoryTravel?.origin === origin ? directoryTravel : undefined;
   const matching = visibleMapBusinesses();
+  if (distances.size) {
+    matching.sort((a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity));
+  }
+  renderDirectoryTravel(origin, distances, travel);
   if (!matching.length) {
-    mapDirectory.replaceChildren(make('p', 'map-no-results', say('No hay comercios con ubicación registrada que coincidan.', 'No businesses with registered locations match your search.')));
+    const message = catalogLoading ? say('Cargando comercios…', 'Loading businesses…')
+      : say('No hay comercios con ubicación registrada que coincidan.', 'No businesses with registered locations match your search.');
+    mapDirectory.replaceChildren(make('p', 'map-no-results', message));
     return;
   }
+  const scroll = mapDirectory.scrollTop;
   mapDirectory.replaceChildren(...matching.map(business => {
     const button = make('button', 'map-directory-entry');
     button.type = 'button';
@@ -355,6 +435,10 @@ function renderMapDirectory() {
     button.setAttribute('aria-expanded', String(business.id === currentBusiness?.id));
     const copy = make('span', 'map-directory-copy');
     copy.append(make('strong', '', business.name), make('small', '', business.area));
+    const minutes = travel?.minutes?.get(business.id);
+    if (minutes) {
+      copy.append(make('span', 'map-card-time', say('A ', 'About ') + minutes + say(' min en auto', ' min by car')));
+    }
     const arrow = make('span', 'map-directory-arrow');
     arrow.innerHTML='<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg>';
     arrow.setAttribute('aria-hidden', 'true');
@@ -362,35 +446,127 @@ function renderMapDirectory() {
     button.addEventListener('click', event => openMapBusiness(business, button, event.detail === 0, true));
     return button;
   }));
+  mapDirectory.scrollTop = scroll;
+}
+
+function renderDirectoryTravel(origin, distances, travel) {
+  mapDirectoryTravel.hidden = !origin || origin.accuracy > 500 || !distances.size;
+  if (mapDirectoryTravel.hidden) return;
+  const note = make('span', '', travel?.status === 'ready'
+    ? say('Tiempos estimados sin tráfico en vivo.', 'Estimated times without live traffic.')
+    : travel?.status === 'failed' ? say('No pudimos calcular los tiempos.', 'Could not calculate drive times.')
+      : say('Se comparte el punto de partida con OSRM.', 'Your starting point is shared with OSRM.'));
+  note.setAttribute('role', 'status');
+  if (travel?.status === 'ready') {
+    mapDirectoryTravel.replaceChildren(note);
+    return;
+  }
+  const calculate = make('button', 'map-drive-toggle',
+    travel?.status === 'pending' ? say('Calculando…', 'Calculating…') : say('Calcular tiempos en auto', 'Estimate drive times'));
+  calculate.type = 'button';
+  calculate.disabled = directoryTravel?.status === 'pending';
+  calculate.addEventListener('click', () => estimateDirectoryTravel(origin, distances));
+  mapDirectoryTravel.replaceChildren(calculate, note);
+}
+
+async function estimateDirectoryTravel(origin, distances) {
+  if (directoryTravel?.status === 'pending' || performance.now() - lastRouteRequest < 1000) return;
+  lastRouteRequest = performance.now();
+  const places = businessesOnMap.filter(business => distances.has(business.id))
+    .sort((a, b) => distances.get(a.id) - distances.get(b.id)).slice(0, 12);
+  const attempt = {origin, status: 'pending'};
+  directoryTravel = attempt;
+  renderMapDirectory();
+  try {
+    const start = [origin.longitude.toFixed(4), origin.latitude.toFixed(4)].join(',');
+    const coordinates = [start, ...places.map(business => business.coordinates.slice().reverse().join(','))];
+    const url = new URL('https://routing.openstreetmap.de/routed-car/table/v1/driving/' + coordinates.join(';'));
+    url.searchParams.set('sources', '0');
+    url.searchParams.set('destinations', places.map((_, index) => index + 1).join(';'));
+    const response = await fetch(url, {signal: AbortSignal.timeout(8500), cache: 'no-store', credentials: 'omit'});
+    if (!response.ok) throw new Error('Travel estimates unavailable');
+    const data = await response.json();
+    const durations = data.durations?.[0];
+    if (data.code !== 'Ok' || durations?.length !== places.length) throw new Error('Invalid travel estimates');
+    attempt.minutes = new Map();
+    durations.forEach((seconds, index) => {
+      if (Number.isFinite(seconds) && seconds >= 0) {
+        attempt.minutes.set(places[index].id, Math.max(1, Math.round(seconds / 60)));
+      }
+    });
+    attempt.status = attempt.minutes.size ? 'ready' : 'failed';
+  } catch {
+    attempt.status = 'failed';
+  }
+  renderMapDirectory();
+  renderDriveTime();
 }
 
 function installMapPins() {
-  for (const business of businessesOnMap) {
+  for (const [index, business] of businessesOnMap.entries()) {
     const pin = make('button', 'map-merchant-pin');
     pin.type = 'button';
+    pin.tabIndex = clykMap.getZoom() >= 10.4 ? 0 : -1;
+    pin.style.setProperty('--pin-delay', Math.min(index, 8) * 36 + 'ms');
     pin.setAttribute('aria-label', business.name);
     pin.setAttribute('aria-controls', 'map-details');
     const image = merchantIcon(mapIcons.default, 'map-marker-image');
-    const name = make('span', 'map-marker-name', business.name);
+    const name = make('span', 'map-marker-name');
+    name.append(merchantAvatar(business, 'merchant-avatar map-label-logo'), make('span', '', business.name));
     name.setAttribute('aria-hidden', 'true');
     pin.append(image, name);
-    if (business.isDirectory) {
-      pin.classList.add('map-directory-marker');
-      pin.append(merchantAvatar(business, 'merchant-avatar map-pin-avatar'));
-    }
+    if (business.isDirectory) pin.classList.add('map-directory-marker');
+    if (business.logo && business.isDirectory) pin.classList.add('has-merchant-logo');
     pin.addEventListener('click', event => {
       event.stopPropagation();
       openMapBusiness(business, pin, event.detail === 0);
     });
     const marker=new mapLibrary.Marker({element: pin, anchor: 'bottom', offset: [0, 5]})
       .setLngLat(business.coordinates.slice().reverse()).addTo(clykMap);
-    pinsOnMap.set(business.id, {node: pin, image, marker});
+    pinsOnMap.set(business.id, {node: pin, image, marker, name});
   }
+  updateMapPins();
   syncMapSelection();
 }
 
-function updateVisibleMapLabels() {
-  mapCanvas.toggleAttribute('data-zoom-labels', clykMap.getZoom() >= 14.7);
+function updateMapPins() {
+  const zoom = clykMap.getZoom();
+  const level = zoom < 8.7 ? 'country' : zoom < 10.4 ? 'area' : 'shops';
+  if (mapCanvas.dataset.markerLevel === level) return;
+  mapCanvas.dataset.markerLevel = level;
+  for (const pin of pinsOnMap.values()) pin.node.tabIndex = level === 'shops' ? 0 : -1;
+}
+
+function placeMapLabels() {
+  if (mapStatus !== 'ready' || !clykMap) return;
+  const zoom = clykMap.getZoom();
+  const pins = [...pinsOnMap.values()].map(pin => ({
+    ...pin, point: clykMap.project(pin.marker.getLngLat()),
+    selected: pin.node.classList.contains('is-selected'),
+  }));
+  const width = mapCanvas.clientWidth;
+  const height = mapCanvas.clientHeight;
+  const occupied = pins.map(({point}) => [point.x - 12, point.y - 35, point.x + 12, point.y + 4]);
+  pins.sort((a, b) => Number(b.selected) - Number(a.selected));
+  for (const {node, point, name, selected} of pins) {
+    delete node.dataset.labelSide;
+    if (zoom < 11.7 || (!selected && zoom < 15 && !node.classList.contains('has-merchant-logo'))) continue;
+    const w = name.offsetWidth;
+    const h = name.offsetHeight;
+    const y = point.y - 20 - h / 2;
+    const left = [point.x - 16 - w, y, point.x - 16, y + h];
+    const right = [point.x + 16, y, point.x + 16 + w, y + h];
+    const above = [point.x - w / 2, point.y - 43 - h, point.x + w / 2, point.y - 43];
+    const sides = point.x < width / 2 ? [['right', right], ['left', left]] : [['left', left], ['right', right]];
+    if (selected) sides.unshift(['above', above]);
+    const match = sides.find(([, [x1, y1, x2, y2]]) =>
+      x1 >= 8 && y1 >= 59 && x2 <= width - 8 && y2 <= height - 12
+      && !occupied.some(([a, b, c, d]) => x1 < c && x2 > a && y1 < d && y2 > b));
+    if (match) {
+      node.dataset.labelSide = match[0];
+      occupied.push(match[1]);
+    }
+  }
 }
 
 function loadMapCss() {
@@ -426,7 +602,7 @@ async function openClykMap() {
       container: mapCanvas,
       style: style.default,
       ...mapStart,
-      minZoom: 5,
+      minZoom: 4.5,
       maxZoom: 19,
       cooperativeGestures: true,
       doubleClickZoom: !matchMedia('(pointer: coarse)').matches,
@@ -442,6 +618,7 @@ async function openClykMap() {
       },
     });
     clykMap = instance;
+    instance.jumpTo(instance.cameraForBounds(countryBounds, {padding: 34, maxZoom: 7}) || mapStart);
     await new Promise((resolve, reject) => {
       const deadline = setTimeout(() => reject(new Error('Map data unavailable')), 14000);
       instance.once('load', () => {
@@ -452,12 +629,16 @@ async function openClykMap() {
     mapStatus = 'ready';
     mapCanvas.querySelector('.maplibregl-compact-show summary')?.click();
     installMapPins();
-    instance.on('zoom', updateVisibleMapLabels);
-    updateVisibleMapLabels();
+    instance.on('zoom', updateMapPins);
+    instance.on('moveend', placeMapLabels);
+    instance.on('resize', placeMapLabels);
+    instance.on('movestart', event => {
+      if (event.originalEvent) takeMapControl();
+    });
+    updateMapPins();
     renderMapLocation();
     if (currentBusiness) centerOnBusiness(currentBusiness);
-    else if (visitorLocation?.status === 'nearby') centerOnVisitor();
-    else fitDirectoryMap();
+    else startMapIntro();
   } catch {
     clykMap?.remove();
     clykMap = undefined;
@@ -478,10 +659,11 @@ mapSearch.addEventListener('input', renderMapDirectory);
 mapRetry.addEventListener('click', openClykMap);
 mapNearby.addEventListener('click', showNearbyBusinesses);
 mapLocate.addEventListener('click', async () => {
+  takeMapControl();
   mapNearbyStatus.hidden = true;
   usingMapLocation = true;
   if (visitorLocation?.status === 'nearby') {
-    centerOnVisitor();
+    approachMap(540);
     return;
   }
   const lookup = requestLocation();
@@ -492,16 +674,23 @@ mapLocate.addEventListener('click', async () => {
 document.addEventListener('clyk:location', () => {
   renderMapLocation();
   renderDriveTime();
-  if (!currentBusiness || usingMapLocation) centerOnVisitor();
+  renderMapDirectory();
+  if (visitorLocation?.status === 'nearby' && introPlayed && (!currentBusiness || usingMapLocation)) approachMap(740);
 });
-byId('map-zoom-in').addEventListener('click', () => clykMap?.zoomIn({duration: reducedMotion.matches ? 0 : 320}));
-byId('map-zoom-out').addEventListener('click', () => clykMap?.zoomOut({duration: reducedMotion.matches ? 0 : 320}));
+for (const [id, direction] of [['map-zoom-in', 1], ['map-zoom-out', -1]]) {
+  byId(id).addEventListener('click', () => {
+    if (mapStatus !== 'ready') return;
+    takeMapControl();
+    clykMap.zoomTo(clykMap.getZoom() + direction, {duration: reducedMotion.matches ? 0 : 290});
+  });
+}
 byId('map-reset').addEventListener('click', () => {
+  takeMapControl();
   mapNearbyStatus.hidden = true;
   currentBusiness = undefined;
   renderMapDetails();
   syncMapSelection();
-  if (mapStatus === 'ready') fitDirectoryMap(reducedMotion.matches ? 0 : 570);
+  approachMap(630);
 });
 document.addEventListener('clyk:language', () => {
   renderMapStatus();
@@ -520,17 +709,25 @@ document.addEventListener('clyk:catalog',()=>{
  pinsOnMap.clear();
  if (mapStatus === 'ready') {
    installMapPins();
-   if (!currentBusiness && visitorLocation?.status !== 'nearby') fitDirectoryMap();
+   updateMapPins();
  }
  renderMapDirectory();
 });
 renderMapDirectory();
-const mapObserver = new IntersectionObserver(entries => {
+const mapPreload = new IntersectionObserver(entries => {
   if (!entries.some(entry => entry.isIntersecting)) return;
-  mapObserver.disconnect();
+  mapPreload.disconnect();
   openClykMap();
-}, {rootMargin: '240px'});
-mapObserver.observe(mapPanel);
+}, {rootMargin: '220px'});
+mapPreload.observe(mapPanel);
+
+const mapEntrance = new IntersectionObserver(entries => {
+  if (!entries.some(entry => entry.isIntersecting)) return;
+  mapEntrance.disconnect();
+  mapInView = true;
+  startMapIntro();
+}, {threshold: .22});
+mapEntrance.observe(mapPanel);
 
 document.addEventListener('clyk:show-business', ({detail}) => {
   const business = businessesOnMap.find(item => item.id === detail);

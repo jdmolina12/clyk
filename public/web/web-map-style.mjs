@@ -49,6 +49,13 @@ export default {
     streetLayer('clyk-main-outline', roads.major, '#413252', [5, 1, 13, 6.4, 18, 14.5]),
     streetLayer('clyk-main-roads', roads.major, '#c8b2f2', [5, .6, 13, 3, 18, 10.5]),
     {
+      id: 'clyk-countries', type: 'symbol', ...source, 'source-layer': 'place', maxzoom: 9.2,
+      filter: ['==', ['get', 'class'], 'country'],
+      layout: {'text-field': localityName, 'text-font': ['Noto Sans Bold'], 'text-size': 15, 'text-letter-spacing': .08},
+      paint: {'text-color': '#f6e9ff', 'text-halo-color': '#251b34', 'text-halo-width': 1.5,
+        'text-opacity': ['interpolate', ['linear'], ['zoom'], 7, 1, 9.2, 0]},
+    },
+    {
       id: 'clyk-places', type: 'symbol', ...source, 'source-layer': 'place', minzoom: 6,
       filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'suburb', 'hamlet', 'neighbourhood']]],
       layout: {'text-field': localityName, 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 8, 11, 15, 16]},
