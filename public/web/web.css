@@ -792,3 +792,31 @@ input:focus,select:focus{outline:none;border-color:#a15bef;box-shadow:0 0 0 4px 
   .masthead,.masthead .mast-cluster{transition:none}
   .masthead.is-scrolled .mast-cluster{transform:none}
 }
+.merchant-avatar{display:grid;place-items:center;flex:none;width:52px;height:52px;padding:4px;object-fit:contain;
+  border:1px solid #e3d3ef;border-radius:12px;background:#fff;color:#5d1c93;font:700 .9rem/1 system-ui,sans-serif}
+span.merchant-avatar{background:#f5edfc}
+.directory-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;gap:14px;scroll-margin-top:105px}
+.directory-card-header{grid-column:1/-1;display:flex;align-items:center;gap:12px;min-width:0}
+.directory-identity{min-width:0}
+.directory-identity h4{margin:0 0 4px;font-size:clamp(1.18rem,2.1vw,1.5rem);line-height:1.14;letter-spacing:-.035em}
+.directory-identity .service-shop{margin:0}
+.directory-price{display:grid;gap:2px;font-size:.87rem;color:var(--ink)}
+.directory-price small,.directory-note,.directory-hours{color:var(--muted)}
+.directory-directions{min-height:42px;padding-inline:14px;font-size:.84rem;text-align:center}
+.directory-profile{grid-column:1/-1;border-top:1px solid var(--line-soft);padding-top:10px}
+.directory-profile summary{cursor:pointer;font-weight:700;font-size:.88rem;color:#5912a1}
+.directory-profile summary:focus-visible{outline-offset:4px}
+.directory-address,.directory-hours,.directory-offerings,.directory-note{margin-top:8px;font-size:.84rem}
+.directory-contacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.directory-contacts .button{min-height:34px;padding:5px 10px;font-size:.78rem}
+.directory-rates{padding-top:10px}
+.directory-rates h5{margin:9px 0 1px;font-size:.87rem}
+.directory-rate-list{margin:0}
+.directory-rate-list dd{margin:0;white-space:nowrap;font-weight:700}
+.merchant-avatar.map-business-logo{width:45px;height:45px}
+.merchant-avatar.map-directory-pin{width:34px;height:34px;border-radius:8px;font-size:.67rem}
+.map-directory-marker,.map-directory-marker .map-marker-image{width:38px;height:38px}
+.merchant-avatar.map-pin-avatar{pointer-events:none;position:absolute;top:6px;left:8px;width:22px;height:22px;
+  padding:1px;border:0;border-radius:50%;background:#fff;font-size:.55rem}
+.map-directory-marker:hover .map-marker-image,.map-directory-marker.is-selected .map-marker-image{scale:1}
+@media (max-width:360px){.directory-card{gap:10px}.directory-directions{padding-inline:9px}.directory-price{font-size:.8rem}}

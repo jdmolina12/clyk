@@ -92,7 +92,7 @@ async function requestLocation({scroll = false} = {}) {
     longitude: Math.round(location.longitude * 100) / 100,
   };
   nearbyDistances = location.status === 'nearby' ? nearbyCatalogDistances(searchOrigin, [
-    ...liveMapBusinesses().map(business => [business.id, business.coordinates]),
+    ...[...directoryBusinesses, ...liveMapBusinesses()].map(business => [business.id, business.coordinates]),
   ]) : undefined;
   finishLocation(location.status);
   publishVisitorLocation(location);
@@ -136,25 +136,107 @@ function serviceCard(s){
  const bottom=make('div','service-end');bottom.append(make('span','service-price',money(s.price)),businessLink(say('Solicitar reserva','Request booking'),'/reservar?service_id='+encodeURIComponent(s.id),'button button-lime'));
  card.append(top,make('h3','',s.name),make('p','service-shop',s.business_name+' · '+s.district),make('p','service-description',s.description),bottom);return card;
 }
-function renderShowcase(){
- const target=byId('showcase-results'),terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
- const grouped=new Map();
- for(const s of showcaseServices){if(!grouped.has(s.business_id))grouped.set(s.business_id,[]);grouped.get(s.business_id).push(s);}
- const groups=[...grouped.values()].sort((a,b)=>Number(b[0].province===province.value)-Number(a[0].province===province.value));
- target.replaceChildren();
- for(const group of groups){
- const s=group[0];if(!group.some(x=>(category==='all'||x.category_slug===category)&&terms.every(t=>normalize([x.name,x.business_name,x.province,x.district].join(' ')).includes(t))))continue;
- const card=make('article','service-card showcase-card'),top=make('div','service-top'),cat=categories.find(x=>x.id===s.category_slug);
- top.append(make('span','service-category',cat?say(cat.name,cat.en):s.category_slug),make('span','showcase-label',say('Demostración','Demo')));
- const offerings=make('div','showcase-offerings');
- for(const item of group){const row=make('div','showcase-service-row');row.append(make('span','',item.name),make('strong','',money(item.price)));offerings.append(row);}
- const bottom=make('div','service-end');bottom.append(make('span','showcase-duration',group.length+say(' servicios',' services')),businessLink(say('Ver comercio','View business'),'/demo?business_id='+encodeURIComponent(s.business_id),'button button-lime'));
- card.append(top,make('h3','',s.business_name),make('p','service-shop',s.district+' · '+s.province),offerings,bottom);target.append(card);
- }
- if(!target.children.length)target.append(make('p','empty',say('No hay ejemplos con estos filtros.','No examples match these filters.')));
+function merchantAvatar(business, className) {
+  if (business.logo) {
+    const image = make('img', className);
+    image.src = business.logo;
+    image.alt = '';
+    return image;
+  }
+  const initials = make('span', className, business.initials);
+  initials.setAttribute('aria-hidden', 'true');
+  return initials;
 }
+
+function externalMerchantLink(label, href, className) {
+  const link = businessLink(label, href, className);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
+}
+
+function directoryRates(business) {
+  const details = make('details', 'directory-rates');
+  details.append(make('summary', '', say('Ver tarifas por vehículo', 'See rates by vehicle')));
+  const groups = business.publishedRates
+    ? [[carWashServices.wash.title, regularWashRates.filter(rate => rate[2])]]
+    : referenceRateGroups;
+  for (const [title, rates] of groups) {
+    details.append(make('h5', '', say(...title)));
+    const list = make('dl', 'directory-rate-list');
+    for (const [label, price] of rates) {
+      const row = make('div', 'showcase-service-row');
+      row.append(make('dt', '', say(...label)), make('dd', '', money(price)));
+      list.append(row);
+    }
+    details.append(list);
+  }
+  if (business.publishedRates) {
+    details.append(make('p', 'directory-note', say(
+      'Moto y limpieza de interiores: consulta el precio actual con el comercio.',
+      'Motorcycles and interior cleaning: ask the business for current prices.',
+    )));
+  }
+  return details;
+}
+
+const openDirectoryCards = new Set();
+
+function directoryCard(business) {
+  const card = make('article', 'service-card showcase-card directory-card');
+  card.id = business.id;
+  card.dataset.businessId = business.id;
+  const header = make('div', 'directory-card-header');
+  const identity = make('div', 'directory-identity');
+  identity.append(make('h4', '', business.name), make('p', 'service-shop', business.area + ' · ' + business.province));
+  header.append(merchantAvatar(business, 'merchant-avatar'), identity);
+  const price = make('p', 'directory-price');
+  price.append(make('strong', '', say('Lavado desde ', 'Wash from ') + money(business.publishedRates ? 5 : 4)),
+    make('small', '', business.publishedRates
+      ? say('Según tarifario publicado', 'From the published price list')
+      : say('Precio de referencia', 'Estimated price')));
+  const details = make('details', 'directory-profile');
+  details.open = openDirectoryCards.has(business.id);
+  details.addEventListener('toggle', () => {
+    if (!details.isConnected) return;
+    if (details.open) openDirectoryCards.add(business.id);
+    else openDirectoryCards.delete(business.id);
+  });
+  const offerings = make('p', 'directory-offerings', business.services.map(service => say(...service.title)).join(' · '));
+  const contacts = make('div', 'directory-contacts');
+  const map = businessLink(say('Ver en Clyk Map', 'View in Clyk Map'), '#mapa', 'button button-outline');
+  map.addEventListener('click', () => document.dispatchEvent(new CustomEvent('clyk:show-business', {detail: business.id})));
+  contacts.append(map, externalMerchantLink('Google Maps', merchantGoogleUrl(business), 'button button-outline'));
+  if (business.phone) contacts.append(businessLink(say('Llamar', 'Call'), 'tel:' + business.phone, 'button button-outline'));
+  if (business.instagram) contacts.append(externalMerchantLink('Instagram', business.instagram, 'button button-outline'));
+  if (business.waze) contacts.append(externalMerchantLink('Waze', business.waze, 'button button-outline'));
+  details.append(make('summary', '', say('Ver ficha', 'View details')),
+    make('p', 'directory-address', say(...business.address)),
+    make('p', 'directory-hours', say(...business.hours)), offerings, directoryRates(business), contacts);
+  const directions = externalMerchantLink(say('Cómo llegar', 'Directions'), merchantGoogleUrl(business, true), 'button button-lime directory-directions');
+  card.append(header, price, directions, details);
+  return card;
+}
+
+function renderDirectory() {
+  const target = byId('showcase-results');
+  const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+  const matching = directoryBusinesses.filter(business =>
+    (!nearbyDistances || nearbyDistances.has(business.id))
+    && (category === 'all' || business.services.some(service => service.category === category))
+    && terms.every(term => normalize([
+      business.name, business.province, business.area, ...business.address,
+      ...business.services.flatMap(service => service.title),
+    ].join(' ')).includes(term)));
+  if (nearbyDistances) matching.sort((a, b) => nearbyDistances.get(a.id) - nearbyDistances.get(b.id));
+  target.replaceChildren(...matching.map(directoryCard));
+  if (!matching.length) {
+    target.append(make('p', 'empty', say('No hay lavaautos con estos filtros.', 'No car washes match these filters.')));
+  }
+}
+
 function renderResults(){
- renderShowcase();
+ renderDirectory();
  const terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
  const matching=liveServices.filter(s=>(nearbyDistances?nearbyDistances.has(s.business_id):s.province===province.value)&&(category==='all'||s.category_slug===category)&&terms.every(t=>normalize([s.name,s.description,s.business_name,s.district,s.category_name,s.address].join(' ')).includes(t)));
  if(nearbyDistances)matching.sort((a,b)=>nearbyDistances.get(a.business_id)-nearbyDistances.get(b.business_id));
@@ -169,7 +251,7 @@ function renderResults(){
 async function loadLiveCatalog(){
  liveCatalogLoading=true;renderResults();
  try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error('catalog');const d=await r.json();liveServices=Array.isArray(d.services)?d.services:[];liveCatalogFailed=false;
- if(nearbyDistances&&visitorLocation?.status==='nearby')nearbyDistances=nearbyCatalogDistances(visitorLocation,liveMapBusinesses().map(b=>[b.id,b.coordinates]));
+ if(nearbyDistances&&visitorLocation?.status==='nearby')nearbyDistances=nearbyCatalogDistances(visitorLocation,[...directoryBusinesses, ...liveMapBusinesses()].map(b => [b.id, b.coordinates]));
  }catch{liveCatalogFailed=true;}finally{liveCatalogLoading=false;renderResults();document.dispatchEvent(new Event('clyk:catalog'));}
 }
 function applyFilters() {
@@ -192,6 +274,8 @@ options(province, provinces);
 const requestedProvince = new URLSearchParams(location.search).get('provincia');
 province.value = provinces.includes(requestedProvince) ? requestedProvince : 'Panamá';
 search.value=(new URLSearchParams(location.search).get('buscar')||'').slice(0,100);
+const linkedDirectoryBusiness = directoryBusinesses.find(business => '#' + business.id === location.hash);
+if (linkedDirectoryBusiness) openDirectoryCards.add(linkedDirectoryBusiness.id);
 filters.append(...categories.map(item => {
   const button = make('button', 'filter', item.name);
   button.type = 'button';

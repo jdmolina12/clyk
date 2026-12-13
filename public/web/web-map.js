@@ -11,10 +11,17 @@ const mapNearby = byId('map-nearby');
 const mapNearbyStatus = byId('map-nearby-status');
 const mapSearch = byId('map-search');
 const mapDirectory = byId('map-businesses');
-let businessesOnMap = liveMapBusinesses();
+function mapBusinesses() {
+  const ids = new Set(directoryBusinesses.map(business => business.id));
+  const coordinates = new Set(directoryBusinesses.map(business => business.coordinates.join(',')));
+  return [...directoryBusinesses, ...liveMapBusinesses().filter(business =>
+    !ids.has(business.id) && !coordinates.has(business.coordinates.join(',')))];
+}
+
+let businessesOnMap = mapBusinesses();
 const pinsOnMap = new Map();
 const mapIcons = {default: '/web/web-assets/map-pin-lime.svg', selected: '/web/web-assets/map-pin-violet.svg'};
-const mapStart = {center: businessesOnMap[0]?.coordinates.slice().reverse() ?? [-80.38, 8.55], zoom: businessesOnMap.length ? 14.25 : 7};
+const mapStart = {center: [-79.922, 8.544], zoom: 11.7};
 let clykMap;
 let mapStatus = 'loading';
 let mapLibrary;
@@ -49,6 +56,14 @@ function centerOnVisitor() {
     zoom: mapStart.zoom,
     duration: reducedMotion.matches ? 0 : 540,
   });
+}
+
+function fitDirectoryMap(duration = 0) {
+  const points = directoryBusinesses.map(business => business.coordinates.slice().reverse());
+  const bounds = new mapLibrary.LngLatBounds(points[0], points[0]);
+  for (const point of points.slice(1)) bounds.extend(point);
+  clykMap.fitBounds(bounds, {padding: {top: 75, bottom: 46, left: 29, right: 29},
+    maxZoom: 13.15, duration, linear: true});
 }
 
 function showNearbyBusinesses() {
@@ -189,15 +204,6 @@ function renderDriveTime() {
   content.replaceChildren(control, ...(canEstimate ? [hint] : []));
 }
 
-function mapDirections(business, navigate) {
-  const url = new URL('https://www.google.com/maps/dir/');
-  url.searchParams.set('api', '1');
-  url.searchParams.set('destination', business.coordinates.join(','));
-  url.searchParams.set('travelmode', 'driving');
-  if (navigate) url.searchParams.set('dir_action', 'navigate');
-  return url.href;
-}
-
 function merchantIcon(src, className) {
   const icon = make('img', className);
   icon.src = src;
@@ -242,7 +248,7 @@ function renderMapDetails() {
     if (lastMapTrigger?.isConnected) lastMapTrigger.focus({preventScroll: true});
   });
   info.append(heading, make('p', '', business.area + ' · ' + say(...business.address)));
-  top.append(merchantIcon(business.logo, 'map-business-logo'), info, close);
+  top.append(merchantAvatar(business, 'merchant-avatar map-business-logo'), info, close);
   const offerings = business.services.map(service => say(...service.title)).join(' · ');
   const facts = make('div', 'map-facts');
   const hours = make('div', 'map-hours');
@@ -255,8 +261,8 @@ function renderMapDetails() {
   facts.append(hours, make('p', '', offerings));
 
   const actions = make('div', 'map-detail-actions');
-  const directions = businessLink(say('Cómo llegar', 'Directions'), mapDirections(business, false), 'button button-lime');
-  const navigate = businessLink(say('Iniciar ruta', 'Start navigation'), mapDirections(business, true), 'button button-outline');
+  const directions = businessLink(say('Cómo llegar', 'Directions'), merchantGoogleUrl(business, true), 'button button-lime');
+  const navigate = businessLink(say('Iniciar ruta', 'Start navigation'), merchantGoogleUrl(business, true, true), 'button button-outline');
   for (const link of [directions, navigate]) {
     link.target = '_blank';
     link.rel = 'noopener';
@@ -264,8 +270,9 @@ function renderMapDetails() {
   const target = new URL(location.pathname, location.origin);
   target.searchParams.set('provincia', business.province);
   target.searchParams.set('buscar',business.name);
-  target.hash = 'servicios';
-  const services = businessLink(say('Ver ficha y reservar', 'View listing and book'), target.href, 'button map-service-link');
+  target.hash = business.placeId ? business.id : 'servicios';
+  const label = business.placeId ? say('Ver ficha', 'View details') : say('Ver ficha y reservar', 'View listing and book');
+  const services = businessLink(label, target.href, 'button map-service-link');
   services.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -273,7 +280,8 @@ function renderMapDetails() {
     search.value = business.name;
     category = 'all';
     useProvince();
-    const listing = [...document.querySelectorAll('[data-business-id]')].find(node=>node.dataset.businessId===business.id);
+    const listing = business.placeId ? byId(business.id)
+      : [...results.querySelectorAll('[data-business-id]')].find(node => node.dataset.businessId === business.id);
     if (listing) {
       const profile = listing.querySelector('details');
       if (profile) profile.open = true;
@@ -283,6 +291,9 @@ function renderMapDetails() {
     }
   });
   actions.append(directions, navigate, services);
+  if (business.placeId) {
+    actions.append(externalMerchantLink('Google Maps', merchantGoogleUrl(business), 'button button-outline'));
+  }
   const driveTime = make('div', 'map-drive-time');
   driveTime.id = 'map-drive-time';
   driveTime.hidden = !expandedDriveTime;
@@ -341,7 +352,7 @@ function renderMapDirectory() {
     const arrow = make('span', 'map-directory-arrow');
     arrow.innerHTML='<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg>';
     arrow.setAttribute('aria-hidden', 'true');
-    button.append(merchantIcon(mapIcons.default, 'map-directory-pin'), copy, arrow);
+    button.append(merchantAvatar(business, 'merchant-avatar map-directory-pin'), copy, arrow);
     button.addEventListener('click', event => openMapBusiness(business, button, event.detail === 0, true));
     return button;
   }));
@@ -357,6 +368,10 @@ function installMapPins() {
     const name = make('span', 'map-marker-name', business.name);
     name.setAttribute('aria-hidden', 'true');
     pin.append(image, name);
+    if (business.placeId) {
+      pin.classList.add('map-directory-marker');
+      pin.append(merchantAvatar(business, 'merchant-avatar map-pin-avatar'));
+    }
     pin.addEventListener('click', event => {
       event.stopPropagation();
       openMapBusiness(business, pin, event.detail === 0);
@@ -435,7 +450,8 @@ async function openClykMap() {
     updateVisibleMapLabels();
     renderMapLocation();
     if (currentBusiness) centerOnBusiness(currentBusiness);
-    else centerOnVisitor();
+    else if (visitorLocation?.status === 'nearby') centerOnVisitor();
+    else fitDirectoryMap();
   } catch {
     clykMap?.remove();
     clykMap = undefined;
@@ -479,7 +495,7 @@ byId('map-reset').addEventListener('click', () => {
   currentBusiness = undefined;
   renderMapDetails();
   syncMapSelection();
-  clykMap?.easeTo({...mapStart, duration: reducedMotion.matches ? 0 : 570});
+  if (mapStatus === 'ready') fitDirectoryMap(reducedMotion.matches ? 0 : 570);
 });
 document.addEventListener('clyk:language', () => {
   renderMapStatus();
@@ -489,8 +505,11 @@ document.addEventListener('clyk:language', () => {
 });
 
 document.addEventListener('clyk:catalog',()=>{
- businessesOnMap=liveMapBusinesses();
- currentBusiness=undefined;renderMapDetails();
+ businessesOnMap = mapBusinesses();
+ if (currentBusiness) {
+   currentBusiness = businessesOnMap.find(business => business.id === currentBusiness.id);
+   renderMapDetails();
+ }
  for(const pin of pinsOnMap.values())pin.marker?.remove();
  pinsOnMap.clear();if(mapStatus==='ready')installMapPins();
  renderMapDirectory();
