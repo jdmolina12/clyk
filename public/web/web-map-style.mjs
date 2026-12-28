@@ -18,9 +18,9 @@ function streetLayer(id, classes, color, widths, minzoom = 0) {
 export default {
   version: 8,
   name: 'Clyk Panamá',
-  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  glyphs: '/api/map-data?resource=/fonts/{fontstack}/{range}.pbf',
   sources: {
-    panama: {type: 'vector', url: 'https://tiles.openfreemap.org/planet',
+    panama: {type: 'vector', url: '/api/map-data?resource=/planet',
       attribution: '<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'},
   },
   layers: [

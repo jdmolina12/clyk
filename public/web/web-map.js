@@ -588,10 +588,10 @@ async function openClykMap() {
   renderMapStatus();
   try {
     const [library, style] = await Promise.all([
-      import('./web-assets/maplibre/maplibre-gl.mjs'), import('./web-map-style.mjs'), loadMapCss(),
+      import('./web-assets/maplibre/maplibre-gl.mjs'), import('./web-map-style.mjs?v=2'), loadMapCss(),
     ]);
     mapLibrary = library;
-    mapLibrary.setWorkerUrl(new URL('/web/web-assets/maplibre/maplibre-gl-worker.mjs', document.baseURI).href);
+    mapLibrary.setWorkerUrl(new URL('/web/web-assets/maplibre/maplibre-gl-worker.mjs?v=2', document.baseURI).href);
     const instance = new mapLibrary.Map({
       container: mapCanvas,
       style: style.default,
@@ -614,11 +614,22 @@ async function openClykMap() {
     clykMap = instance;
     instance.jumpTo(instance.cameraForBounds(countryBounds, {padding: 34, maxZoom: 7}) || mapStart);
     await new Promise((resolve, reject) => {
-      const deadline = setTimeout(() => reject(new Error('Map data unavailable')), 14000);
-      instance.once('load', () => {
-        clearTimeout(deadline);
+      const layers = ['clyk-water', 'clyk-main-roads', 'clyk-places', 'clyk-neighborhoods'];
+      const confirmMapData = () => {
+        if (!instance.isStyleLoaded() || !instance.getSource('panama')) return;
+        if (!instance.queryRenderedFeatures({layers}).length) return;
+        finish();
         resolve();
-      });
+      };
+      const deadline = setTimeout(() => {
+        finish();
+        reject(new Error('Map data unavailable'));
+      }, 14000);
+      function finish() {
+        clearTimeout(deadline);
+        instance.off('render', confirmMapData);
+      }
+      instance.on('render', confirmMapData);
     });
     mapStatus = 'ready';
     mapCanvas.querySelector('.maplibregl-compact-show summary')?.click();
