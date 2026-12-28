@@ -10,6 +10,9 @@ export default async function handler(req,res){
  if(req.method!=='GET'||!secret||secret.length<40||
  !timingSafeEqual(Buffer.from(checksum(req.headers.authorization||'')),Buffer.from(checksum('Bearer '+secret))))return res.status(404).json({ok:false});
  try{
+  if(req.headers['x-clyk-check']==='bridge'){
+   try{await surveySnapshot();return res.json({ok:true});}catch(e){return res.status(503).json({ok:false,stage:/^survey_http_\d+$/.test(e.code)?e.code:'connection',skew:e.skew});}
+  }
   const data=await snapshot();
   try{data.survey=await surveySnapshot();}catch{console.error('survey_backup_failed');}
   const key=process.env.CLYK_BACKUP_KEY;
