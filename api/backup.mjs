@@ -1,5 +1,5 @@
 import {surveySnapshot} from '../lib/survey-bridge.mjs';
-import {snapshot} from '../lib/google-sheets.mjs';
+import {snapshot,readFactor} from '../lib/google-sheets.mjs';
 import {storeCopy} from '../lib/google-drive.mjs';
 import {seal,openCopy,checksum} from '../lib/backup.mjs';
 import {timingSafeEqual} from 'node:crypto';
@@ -10,6 +10,10 @@ export default async function handler(req,res){
  if(req.method!=='GET'||!secret||secret.length<40||
  !timingSafeEqual(Buffer.from(checksum(req.headers.authorization||'')),Buffer.from(checksum('Bearer '+secret))))return res.status(404).json({ok:false});
  try{
+  if(req.headers['x-clyk-check']==='owner-factor'){
+   const record=await readFactor('owner');
+   return res.json({enrolled:!!record,configured:/^[0-9a-f]{64}$/.test(JSON.parse(process.env.CLYK_ENROLL_HASHES||'{}').owner||'')});
+  }
   if(req.headers['x-clyk-check']==='bridge'){
    try{await surveySnapshot();return res.json({ok:true});}catch(e){return res.status(503).json({ok:false,stage:/^survey_http_\d+$/.test(e.code)?e.code:'connection',skew:e.skew});}
   }
