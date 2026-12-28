@@ -7,7 +7,7 @@ import {cents,totals,splitAmount} from '../lib/finance.mjs';
 import {withCriticalWrite} from '../lib/write-lock.mjs';
 import account from '../api/account.mjs';
 const user=(id,uid,role='user',status='active')=>[id,uid,'','','','','',role,status];
-const identity=(localId,emailVerified=true)=>({localId,emailVerified});
+const identity=(localId,emailVerified=true)=>({localId,emailVerified,confirmedAdmin:true});
 const rows=[user('a','admin','admin'),user('o','owner'),user('c','client'),user('x','disabled','user','inactive')];
 const business=(status='active')=>['b','o','','','','','','','','','','','','','',status,'true'];
 const members=[['m','b','o','owner','active']];

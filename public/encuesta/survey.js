@@ -166,9 +166,9 @@ form.addEventListener('submit', async event => {
   try {
     const response = await fetch('/api/encuesta', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: attempt, answers, source, version: surveyVersion, companyWebsite: byId('company-website').value })
+      body: JSON.stringify({ proof: await (await import("/proof.js")).proof("survey"), id: attempt, answers, source, version: surveyVersion, companyWebsite: byId('company-website').value })
     });
-    const result = await response.json();
+    const result = await response.json().catch(()=>({error:'Servicio no disponible.'}));
     if (!response.ok || !result.ok) throw new Error(result.error || 'No se recibió la confirmación.');
     form.hidden = true;
     byId('step-intro').hidden = true;

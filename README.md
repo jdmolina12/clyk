@@ -1,3 +1,11 @@
+# Clyk
+
+Aplicación web en Vercel con Firebase, Google Sheets y Drive. [Guía operativa de seguridad](docs/SECURITY.md).
+
+## Documentación histórica del prototipo
+
+Los pasos siguientes solo describen la demostración antigua.
+
 # Clyk — prototipo interactivo
 
 La web se sirve desde `public/`. Para probarla localmente, ejecuta `python -m http.server --directory public`. La encuesta requiere también la función de Vercel para enviar respuestas.
