@@ -1,7 +1,7 @@
 import {validProof} from '../lib/antibot.mjs';
 import {allowAction,clientIp} from '../lib/account-security.mjs';
 import { cleanSubmission, surveyVersion } from '../public/encuesta/schema.js';
-const storageOrigin = process.env.CLYK_SURVEY_STORAGE_ORIGIN || 'https://clyk-encuesta-panama.super-venus-6304.chatgpt.site';
+import {surveyRequest} from '../lib/survey-bridge.mjs';
 const officialOrigin = process.env.CLYK_PUBLIC_ORIGIN || 'https://clyk-sigma.vercel.app';
 
 export default async function submitSurvey(request, response) {
@@ -39,17 +39,7 @@ export default async function submitSurvey(request, response) {
   }
 
   try {
-    const target = new URL(storageOrigin);
-    if (target.protocol !== 'https:' || target.origin !== storageOrigin) {
-      return response.status(503).json({ error: 'Servicio no disponible.' });
-    }
-    const upstream = await fetch(storageOrigin + '/api/responses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: storageOrigin },
-      body,
-      redirect: 'error',
-      signal: AbortSignal.timeout(8000)
-    });
+    const upstream=await surveyRequest('POST',{},body);
     const result = await upstream.json();
     if (upstream.ok && result.ok === true) return response.status(200).json({ ok: true });
     if (upstream.status === 400 && typeof result.error === 'string') {

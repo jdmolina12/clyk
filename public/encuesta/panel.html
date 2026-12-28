@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es-PA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121116">
+  <title>Validación de mercado | Clyk</title>
+  <link rel="icon" href="/encuesta/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/encuesta/styles.css">
+  <script type="module" src="/encuesta/panel.js"></script>
+</head>
+<body class="panel-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="site-header"><img src="/encuesta/marca.webp" alt="Clyk" width="103" height="33"><span>Panel privado</span></header>
+  <main id="contenido" class="panel-layout">
+    <div class="panel-hero">
+      <div><h1>Validación de mercado</h1><p>Hábitos de lavado y oportunidades para Clyk en Panamá.</p></div>
+      <button type="button" class="secondary" id="refresh" hidden>Actualizar datos</button>
+    </div>
+    <section class="box" id="gate">
+      <p id="loading" role="status">Cargando el panel…</p>
+      <a class="primary" id="login" href="/login?panel=survey" target="_top" hidden>Entrar a Clyk</a>
+    </section>
+    <div id="dashboard" hidden>
+      <section class="box share-box" aria-labelledby="share-title">
+        <div><h2 id="share-title">Reúne respuestas</h2><p>Los dos enlaces guardan respuestas en este panel.</p></div>
+        <div class="toolbar">
+          <a class="primary" id="whatsapp" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+          <button type="button" class="secondary" id="copy">Copiar enlace</button>
+          <a class="secondary" href="https://clyk-sigma.vercel.app/encuesta?via=campo" target="_blank" rel="noopener">Abrir modo entrevista</a>
+        </div>
+        <p id="notice" class="status" role="status" hidden></p>
+      </section>
+      <section class="box" aria-labelledby="filter-title">
+        <h2 id="filter-title">Filtrar respuestas</h2>
+        <div class="filter-grid">
+          <label>Provincia <select id="province"><option value="">Todas</option></select></label>
+          <label>Distrito, corregimiento o barrio <input id="area" type="search" placeholder="Ej. San Francisco"></label>
+          <label>Canal <select id="channel"><option value="">Todos</option><option value="whatsapp">WhatsApp</option><option value="campo">Presencial</option><option value="directo">Enlace directo</option></select></label>
+          <label>Desde <input id="from" type="date"></label>
+          <label>Hasta <input id="to" type="date"></label>
+        </div>
+        <p id="selection" class="muted"></p>
+      </section>
+      <div id="kpis" class="kpi-grid" aria-label="Indicadores principales"></div>
+      <section class="box" aria-labelledby="rank-title">
+        <h2 id="rank-title">Lavaautos y sucursales más mencionados</h2>
+        <p class="muted">Una mención por encuestado. Los montos agrupan los tipos de lavado declarados.</p>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Negocio y sucursal</th><th scope="col">Menciones</th><th scope="col">Precios reportados</th><th scope="col">Mediana</th><th scope="col">Promedio</th></tr></thead>
+          <tbody id="rank"></tbody>
+        </table></div>
+        <details id="normalize" hidden><summary>Unificar nombres de un negocio</summary>
+          <p class="muted">Asigna el mismo nombre canónico a variantes de la misma sucursal. Puedes incluir la zona en el nombre para distinguir sucursales.</p>
+          <form id="alias-form" class="alias-form">
+            <label>Nombre registrado <select id="alias-key" required></select></label>
+            <label>Nombre canónico <input id="alias-label" maxlength="170" placeholder="Deja en blanco para quitar el alias"></label>
+            <button type="submit" class="secondary">Guardar alias</button>
+          </form>
+          <p id="alias-status" class="status" role="status" hidden></p>
+        </details>
+      </section>
+      <div class="chart-grid">
+        <section class="box"><h2>Frecuencia de lavado</h2><div id="frequency"></div></section>
+        <section class="box"><h2>Precio por tipo de lavado</h2><div id="prices"></div></section>
+        <section class="box"><h2>Canal preferido al mismo precio</h2><div id="preference"></div></section>
+        <section class="box"><h2>Motivos para reservar con Clyk</h2><div id="motivation"></div></section>
+        <section class="box"><h2>Intención con ofertas y puntos</h2><div id="rewards"></div></section>
+        <section class="box"><h2>Interés en probar negocios cercanos</h2><div id="discovery"></div></section>
+        <section class="box"><h2>Servicios pagados en el último mes</h2><div id="services"></div></section>
+        <section class="box" id="legacy-services-box" hidden><h2>Servicios pagados en los últimos 6 meses</h2><div id="legacy-services"></div></section>
+        <section class="box"><h2>Servicios que quieren agregar a Clyk</h2><div id="future-services"></div></section>
+        <section class="box"><h2>Qué mejorar del último lavado</h2><div id="friction"></div></section>
+      </div>
+      <section class="box commission" aria-labelledby="commission-title">
+        <h2 id="commission-title">Simulador de comisión bruta</h2>
+        <p class="muted">Multiplica precio × comisión × reservas completadas al mes. Edita los supuestos para explorar escenarios antes de hablar con los negocios.</p>
+        <div class="filter-grid">
+          <label>Precio por lavado (B/.) <input type="number" id="scenario-price" min="0" step=".01" placeholder="0.00"></label>
+          <label>Comisión (%) <input type="number" id="scenario-rate" min="0" max="100" step=".1" placeholder="Ej. 10"></label>
+          <label>Reservas al mes <input type="number" id="scenario-volume" min="0" step="1" placeholder="Ej. 100"></label>
+        </div>
+        <button class="secondary" id="use-median" type="button" disabled>Usar mediana de la selección</button>
+        <p id="scenario" class="result" aria-live="polite">Completa los tres supuestos.</p>
+        <p class="muted">La cifra es bruta, antes de descuentos, premios, impuestos y costos.</p>
+      </section>
+      <section class="box">
+        <h2>Registro y exportaciones</h2><p class="muted">Los archivos respetan los filtros. Abre el CSV en Excel o impórtalo en Power BI. La exportación de contactos incluye únicamente a quienes aceptaron recibir novedades.</p>
+        <div class="toolbar"><button class="secondary" id="export" type="button">Descargar respuestas CSV</button><button class="secondary" id="contacts" type="button">Descargar contactos CSV</button></div>
+        <h3>Respuestas recientes de la selección</h3>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Canal</th><th scope="col">Zona</th><th scope="col">Lavaauto</th><th scope="col">Precio</th><th scope="col">Detalle</th></tr></thead>
+          <tbody id="recent"></tbody>
+        </table></div>
+        <p id="view-count" class="muted"></p>
+        <button class="secondary" id="more" type="button" hidden>Ver más respuestas</button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

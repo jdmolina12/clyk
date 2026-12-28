@@ -1,11 +1,6 @@
 {
   "redirects": [
     {
-      "source": "/encuesta/panel",
-      "destination": "https://clyk-encuesta-panama.super-venus-6304.chatgpt.site/panel",
-      "permanent": false
-    },
-    {
       "source": "/app.html",
       "destination": "/",
       "permanent": false
@@ -17,6 +12,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/encuesta/panel",
+      "destination": "/encuesta/panel.html"
+    },
     {
       "source": "/encuesta",
       "destination": "/encuesta/index.html"

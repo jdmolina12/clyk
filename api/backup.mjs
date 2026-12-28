@@ -1,3 +1,4 @@
+import {surveySnapshot} from '../lib/survey-bridge.mjs';
 import {snapshot} from '../lib/google-sheets.mjs';
 import {storeCopy} from '../lib/google-drive.mjs';
 import {seal,openCopy,checksum} from '../lib/backup.mjs';
@@ -10,6 +11,7 @@ export default async function handler(req,res){
  !timingSafeEqual(Buffer.from(checksum(req.headers.authorization||'')),Buffer.from(checksum('Bearer '+secret))))return res.status(404).json({ok:false});
  try{
   const data=await snapshot();
+  try{data.survey=await surveySnapshot();}catch{console.error('survey_backup_failed');}
   const key=process.env.CLYK_BACKUP_KEY;
   const bytes=seal(data,key);
   if(JSON.stringify(openCopy(bytes,key))!==JSON.stringify(data))throw Error();
@@ -18,6 +20,7 @@ export default async function handler(req,res){
   const admins=rows.filter(row=>adminRow(row));
   const ready=admins.length===2&&new Set(admins.map(r=>r[1])).size===2&&new Set(admins.map(r=>r[4].trim().toLowerCase())).size===2&&admins.every(r=>String(r[10]).toLowerCase()==='true');
   await storeCopy(bytes,checksum(bytes));
+  if(!data.survey)return res.status(503).json({ok:false,sheetsSaved:true});
   console.info('backup_verified');
   return res.json({ok:true,adminsReady:ready});
  }catch{console.error('backup_failed');return res.status(503).json({ok:false});}

@@ -13,6 +13,7 @@ import backup from '../api/backup.mjs';
 const origin='https://example.invalid',ip='unit-test';
 process.env.CLYK_PUBLIC_ORIGIN=origin;
 const {default:survey}=await import('../api/encuesta.mjs');
+process.env.CLYK_SURVEY_BRIDGE=randomBytes(32).toString('base64url');
 process.env.CLYK_SECURITY_KEY=randomBytes(32).toString('base64url');
 const response=()=>({headers:{},code:200,status(n){this.code=n;return this},setHeader(k,v){this.headers[k]=v},json(value){this.value=value},end(){}});
 async function proof(action){
@@ -89,4 +90,11 @@ test('Firebase and Sheets integration with simulated providers requires MFA befo
  const check=response();
  await account({method:'GET',headers:{cookie},query:{admin_overview:'1'}},check);
  assert.equal(check.code,403);
+});
+
+test('survey panel denies requests without a verified owner session',async()=>{
+ const {default:handler}=await import('../api/survey-admin.mjs');
+ const res=response();
+ await handler({method:'GET',headers:{}},res);
+ assert.equal(res.code,403);
 });

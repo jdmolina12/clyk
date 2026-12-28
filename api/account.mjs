@@ -239,3 +239,12 @@ export default async function handler(req,res){
  return res.status(503).json({error:'No pudimos completar la operación. Si estabas creando una cuenta, intenta iniciar sesión antes de repetir el registro.'});
  }
 }
+
+export async function ownerSession(req,res){
+ const session=await sessionToken(req,res);
+ if(!session)return false;
+ const identity=await verifiedIdentity(req,session);
+ if(!identity.confirmedAdmin)return false;
+ const principal=await requirePrincipal(identity,{verified:true});
+ return principal.isAdmin&&principal.adminKind==='owner';
+}
