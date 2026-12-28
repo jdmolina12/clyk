@@ -560,7 +560,31 @@ const road = document.querySelector('.road');
 const steps = [...road.children];
 const hero = document.querySelector('.hero');
 const progressBar = document.querySelector('.page-progress');
-const darkSections = [hero, document.querySelector('.journey'), document.querySelector('.footer')];
+const footer = document.querySelector('.footer');
+const darkSections = [hero, document.querySelector('.journey'), footer];
+let footerGlowFrame = 0;
+let footerPointer;
+
+function resetFooterGlow() {
+  cancelAnimationFrame(footerGlowFrame);
+  footerGlowFrame = 0;
+  footer.style.removeProperty('--footer-glow-x');
+  footer.style.removeProperty('--footer-glow-y');
+}
+
+footer.addEventListener('pointermove', event => {
+  if (reducedMotion.matches || event.pointerType === 'touch') return;
+  footerPointer = event;
+  if (footerGlowFrame) return;
+  footerGlowFrame = requestAnimationFrame(() => {
+    footerGlowFrame = 0;
+    const bounds = footer.getBoundingClientRect();
+    footer.style.setProperty('--footer-glow-x', (footerPointer.clientX - bounds.left) + 'px');
+    footer.style.setProperty('--footer-glow-y', (footerPointer.clientY - bounds.top) + 'px');
+  });
+}, {passive: true});
+footer.addEventListener('pointerleave', resetFooterGlow);
+reducedMotion.addEventListener('change', resetFooterGlow);
 const progressSampleY = 1;
 const navLinks = [...document.querySelectorAll('.mast-inner nav a')];
 const sections = navLinks.map(link => document.querySelector(link.hash));

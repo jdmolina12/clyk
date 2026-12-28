@@ -90,9 +90,8 @@ em{font-style:normal;color:var(--violet)}
 .hero-wrap{display:grid;position:relative;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:3.6%;align-items:center;min-height:min(688px,calc(100svh - var(--header)));padding:65px 0 104px}
 .hero-content{z-index:1}
 .overline{display:flex;align-items:center;gap:9px;font-size:.73rem;letter-spacing:.16em;text-transform:uppercase;font-weight:720}
-.hero .overline,.footer .overline{color:#e3dbe9}
+.hero .overline{color:#e3dbe9}
 .overline img{border-radius:4px}
-.signal{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 16px #d0ff0088;flex:none}
 h1,h2,h3{font-family:Clyk Gothic,system-ui,sans-serif;font-weight:600;letter-spacing:-.06em;line-height:1.02}
 h1{font-size:clamp(4.85rem,8vw,8.35rem);margin:0 0 .21em}
 .type-line{display:grid}
@@ -711,12 +710,12 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Aria
 .hero-actions .hero-secondary:hover{border-color:var(--lime);background:#d0ff0014}
 
 /* ---------- Section eyebrows ---------- */
-.section-head .overline,.faq-title .overline,.footer .overline{
+.section-head .overline,.faq-title .overline{
   display:inline-flex;width:max-content;padding:6px 12px 6px 8px;border-radius:999px;
   background:var(--violet-soft);color:var(--violet-ink);font-size:.7rem;letter-spacing:.14em
 }
 .faq-title .overline{padding-left:12px}
-.journey .section-head .overline,.footer .overline{background:#ffffff10;color:#e8def0;border:1px solid #ffffff1c}
+.journey .section-head .overline{background:#ffffff10;color:#e8def0;border:1px solid #ffffff1c}
 .section-head{margin-bottom:40px}
 .section-head>p{line-height:1.65}
 
@@ -796,7 +795,7 @@ input:focus,select:focus{outline:none;border-color:#a15bef;box-shadow:0 0 0 4px 
 
 /* ---------- Footer ---------- */
 .footer{position:relative;overflow:hidden;border-radius:40px 40px 0 0;padding-top:84px;
-  background:radial-gradient(ellipse 55% 60% at 90% 0%,#3a1a5a 0,transparent 70%),var(--ink)}
+  background:radial-gradient(ellipse 55% 60% at var(--footer-glow-x,90%) var(--footer-glow-y,0%),#3a1a5a 0,transparent 70%),var(--ink)}
 .footer-main{padding-bottom:56px}
 .footer-links a{transition:color .2s,transform .25s var(--ease-out)}
 .footer-links a:hover{transform:translateX(2px)}
