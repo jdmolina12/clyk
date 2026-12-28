@@ -21,9 +21,9 @@ async function proof(action){
  const result=await solveChallenge(c.challenge,c.salt,c.algorithm,c.maxnumber).promise;
  return {...c,number:result.number};
 }
-async function send(fn,body){
+async function send(fn,body,cookie=""){
  const res=response();
- await fn({headers:{origin,'content-type':'application/json','x-vercel-forwarded-for':ip},method:'POST',body},res);
+ await fn({headers:{cookie,origin,'content-type':'application/json','x-vercel-forwarded-for':ip},method:'POST',body},res);
  return res;
 }
 test('encrypted recovery, tamper detection and private cron',async()=>{
@@ -62,8 +62,9 @@ test('Firebase and Sheets integration with simulated providers requires MFA befo
  process.env.GOOGLE_SHEETS_SPREADSHEET_ID='example';
  process.env.GOOGLE_SERVICE_ACCOUNT_JSON=JSON.stringify({client_email:owner,private_key:generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'pem',type:'pkcs8'})});
  const payload=Buffer.from(JSON.stringify({sub:uid,auth_time:100,exp:Date.now()/1000+3000})).toString('base64url');
- let email=owner,role='admin';
+ let email=owner,role='admin',passwordCalls=0;
  t.mock.method(globalThis,'fetch',async url=>{
+  if(url.includes('signInWithPassword'))passwordCalls++;
   if(url.includes('signInWithPassword'))return Response.json({idToken:'x.'+payload+'.x',localId:uid,refreshToken:'example'});
   if(url.includes('accounts:lookup'))return Response.json({users:[{localId:uid,email,emailVerified:true}]});
   if(url.includes('oauth2.'))return Response.json({access_token:'mock'});
@@ -76,8 +77,19 @@ test('Firebase and Sheets integration with simulated providers requires MFA befo
  assert.equal((await login('too-short')).code,400);
  const start=await login(password);
  assert.equal(start.value.factor.enroll,true);
- assert.equal(start.headers['Set-Cookie'],undefined);
- const denied=await login(password,{factor:{issued:start.value.factor.issued,code:'wrong',response:{}}});
+ const cookies=start.headers['Set-Cookie'];
+ assert.equal(cookies.length,1);
+ assert.match(cookies[0],/^__Host-clyk-pending=.*Secure; HttpOnly; SameSite=Strict; Max-Age=180$/);
+ const pending=cookies[0].split(';')[0];
+ const attempt={action:'factor',factor:{issued:start.value.factor.issued,code:'wrong',response:{}}};
+ assert.equal((await send(account,attempt)).code,403);
+ const denied=await send(account,attempt,pending);
+ assert.equal(passwordCalls,1);
+ for(let i=1;i<5;i++)assert.equal((await send(account,attempt,pending)).code,403);
+ const limited=await send(account,attempt,pending);
+ assert.equal(limited.code,429);
+ assert.ok(Number(limited.headers['Retry-After'])>0);
+ assert.equal(passwordCalls,1);
  assert.equal(denied.code,403);
  assert.equal(denied.headers['Set-Cookie'],undefined);
  email=developer;role='user';

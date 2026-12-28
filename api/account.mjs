@@ -1,4 +1,5 @@
-import {stepUp} from '../lib/passkeys.mjs';
+import {beginFactor,resumeFactor,pendingName,expirePending} from '../lib/pending-login.mjs';
+import {stepUp,validActivationCode} from '../lib/passkeys.mjs';
 import {validProof} from '../lib/antibot.mjs';
 import {yappyFor} from '../lib/yappy.mjs';
 import {withCriticalWrite} from '../lib/write-lock.mjs';
@@ -54,7 +55,7 @@ function sessionSignature(refresh,deadline,remember,digest,admin){
 function sessionCookies(res,idToken,refreshToken,remember,deadline,admin=''){
  const remaining=Math.max(0,Math.floor((deadline-Date.now())/1000));
  const attributes='; Path=/; Secure; HttpOnly; SameSite=Strict';
- const cookies=['__Host-clyk='+encodeURIComponent(idToken)+attributes+(remember?'; Max-Age='+Math.min(3500,remaining):''),refreshName+'='+encodeURIComponent(refreshToken)+attributes+(remember?'; Max-Age='+remaining:'')];
+ const cookies=[expirePending,'__Host-clyk='+encodeURIComponent(idToken)+attributes+(remember?'; Max-Age='+Math.min(3500,remaining):''),refreshName+'='+encodeURIComponent(refreshToken)+attributes+(remember?'; Max-Age='+remaining:'')];
  // Keep an absolute session deadline, bound to the browser cookie lifetime.
  cookies.push('__Host-clyk-deadline='+String(deadline)+attributes+(remember?'; Max-Age='+remaining:''));
  cookies.push('__Host-clyk-remember='+(remember?'1':'0')+attributes+(remember?'; Max-Age='+remaining:''));
@@ -65,7 +66,7 @@ function sessionCookies(res,idToken,refreshToken,remember,deadline,admin=''){
  res.setHeader('Set-Cookie',cookies);
 }
 function clearSession(res){
- res.setHeader('Set-Cookie',['__Host-clyk-admin','__Host-clyk',refreshName,'__Host-clyk-deadline','__Host-clyk-remember','__Host-clyk-signature','__Host-clyk-id-hash'].map(n=>n+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'));
+ res.setHeader('Set-Cookie',[pendingName,'__Host-clyk-admin','__Host-clyk',refreshName,'__Host-clyk-deadline','__Host-clyk-remember','__Host-clyk-signature','__Host-clyk-id-hash'].map(n=>n+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'));
 }
 async function sessionToken(req,res){
  const admin=readCookie(req,'__Host-clyk-admin');
@@ -155,12 +156,20 @@ export default async function handler(req,res){
  if(req.headers['content-type']?.split(';')[0].trim().toLowerCase()!=='application/json'||!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Buffer.byteLength(JSON.stringify(req.body))>1400000)return res.status(400).json({error:'Solicitud inválida.'});
  const b=req.body;
  if(Object.hasOwn(b,"uid")||Object.hasOwn(b,"role")||Object.hasOwn(b,"firebase_uid"))return res.status(400).json({error:"Solicitud inválida."});
- if(!['login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','vehicles_photo','business_create','business_review','business_edit','business_image','service_list','service_create','service_update','service_status','schedule_list','schedule_save','schedule_remove','booking_list','booking_create','booking_cancel','booking_merchant_list','booking_merchant_status','notification_read','bank_read','bank_submit','bank_admin_read','bank_review','finance_admin_setup','finance_admin_list','finance_list','finance_admin_receive','finance_admin_payout','finance_admin_reconcile','yappy_setup','yappy_list','yappy_create'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
- const subject=['login','register','reset_password'].includes(b.action)?clean(b.email,254).toLowerCase():'';
- const limit=allowAction((b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_')||b.action.startsWith('schedule_')||b.action.startsWith('booking_')||b.action.startsWith('notification_')||b.action.startsWith('bank_')||b.action.startsWith('finance_')||b.action.startsWith('yappy_'))?'update':b.action,clientIp(req),subject);
- if(b.action==='login'&&b.factor&&!allowAction('factor',clientIp(req),subject).ok)return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});
+ if(!['factor','login','register','reset_password','verify_email','photo','update','logout','vehicles_create','vehicles_update','vehicles_primary','vehicles_remove','vehicles_photo','business_create','business_review','business_edit','business_image','service_list','service_create','service_update','service_status','schedule_list','schedule_save','schedule_remove','booking_list','booking_create','booking_cancel','booking_merchant_list','booking_merchant_status','notification_read','bank_read','bank_submit','bank_admin_read','bank_review','finance_admin_setup','finance_admin_list','finance_list','finance_admin_receive','finance_admin_payout','finance_admin_reconcile','yappy_setup','yappy_list','yappy_create'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
+ const finishing=b.action==='factor';
+ const pending=finishing?resumeFactor(readCookie(req,pendingName),b.factor?.issued):null;
+ if(finishing&&!pending)return res.status(403).json({error:'La verificación caducó. Vuelve a iniciar sesión.'});
+ if(!finishing&&b.factor)return res.status(400).json({error:'Actualiza la página antes de continuar.'});
+ const subject=finishing?pending.email:['login','register','reset_password'].includes(b.action)?clean(b.email,254).toLowerCase():'';
+ const checking=finishing&&b.factor?.check===true;
+ const limit=allowAction(checking?'activation':(b.action.startsWith('vehicles_')||b.action.startsWith('business_')||b.action.startsWith('service_')||b.action.startsWith('schedule_')||b.action.startsWith('booking_')||b.action.startsWith('notification_')||b.action.startsWith('bank_')||b.action.startsWith('finance_')||b.action.startsWith('yappy_'))?'update':b.action,clientIp(req),subject);
  if(!limit.ok){res.setHeader('Retry-After',String(limit.retryAfter));return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});}
- if(!['photo','business_image','business_create','vehicles_photo'].includes(b.action)&&Buffer.byteLength(JSON.stringify(b))>(b.action==="login"?24000:4000))return res.status(400).json({error:'Solicitud inválida.'});
+ if(!['photo','business_image','business_create','vehicles_photo'].includes(b.action)&&Buffer.byteLength(JSON.stringify(b))>(finishing?24000:4000))return res.status(400).json({error:'Solicitud inválida.'});
+ if(checking){
+  if(!pending.enroll||!validActivationCode(pending.kind,b.factor.code))return res.status(403).json({error:'El código no coincide. Usa el código personal de activación de Clyk.'});
+  return res.status(200).json({ok:true});
+ }
  if(b.action.startsWith('yappy_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(req,session);return res.status(200).json(await audited(u,b,()=>yappyFor(u,b)));}
  if(b.action.startsWith('finance_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(req,session);return res.status(200).json(await audited(u,b,()=>financeFor(u,b)));}
  if(b.action.startsWith('bank_')){const session=await sessionToken(req,res);if(!session)return res.status(401).json({error:'Inicia sesión.'});const u=await verifiedIdentity(req,session);return res.status(200).json(await audited(u,b,()=>bankFor(u,b)));}
@@ -200,13 +209,13 @@ export default async function handler(req,res){
  if(!fields.first||!fields.last||!['Bocas del Toro','Chiriquí','Coclé','Colón','Darién','Herrera','Los Santos','Panamá','Panamá Oeste','Veraguas'].includes(fields.province))return res.status(400).json({error:'Completa los datos del perfil.'});
  return res.status(200).json({profile:await audited(await verifiedIdentity(req,session),b,()=>profile(req,session,fields,true))});
  }
- const email=clean(b.email,254).toLowerCase(), password=b.password;
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||Array.from(password).length<15||password.length>128)return res.status(400).json({error:'Revisa tu correo y contraseña (mínimo 15 caracteres, usa Recuperar contraseña si necesitas actualizarla).'});
- if(!['register','login'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
+ const email=finishing?pending.email:clean(b.email,254).toLowerCase(), password=b.password;
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||(!finishing&&(typeof password!=='string'||Array.from(password).length<15||password.length>128)))return res.status(400).json({error:'Revisa tu correo y contraseña (mínimo 15 caracteres, usa Recuperar contraseña si necesitas actualizarla).'});
+ if(!['register','login','factor'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
  const fields={first:clean(b.first_name,80),last:clean(b.last_name,80),phone:clean(b.phone,30),province:clean(b.province,80)};
  if(b.action==='register'&&(!fields.first||!fields.last||!['Bocas del Toro','Chiriquí','Coclé','Colón','Darién','Herrera','Los Santos','Panamá','Panamá Oeste','Veraguas'].includes(fields.province)||b.accept!==true))return res.status(400).json({error:'Completa tu nombre y apellido.'});
  if(b.action==='register'){const rows=await readRows('Users','A1:N1');if(headers.some((h,i)=>rows[0]?.[i]!==h))throw new Error('schema');}
- const auth=await firebase(b.action==='register'?'signUp':'signInWithPassword',{email,password,returnSecureToken:true});
+ const auth=pending??await firebase(b.action==='register'?'signUp':'signInWithPassword',{email,password,returnSecureToken:true});
  let p;
  try{p=await profile(req,auth.idToken,b.action==='register'?fields:undefined,false,null,true);}catch(e){
  // Preserve identity on ambiguous Sheets failure; manual reconciliation may be required.
@@ -216,23 +225,29 @@ export default async function handler(req,res){
  if(b.action==='register'&&!p.email_verified){try{await firebase('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:auth.idToken});verificationSent=true;}catch{}}
  if(!auth.refreshToken)throw new Error('Missing refresh token');
  let admin='';
+ if(finishing&&!p.is_admin)return res.status(403).json({error:'Acceso no permitido.'});
  if(p.is_admin){
-  if(b.action!=='login'||!auth.localId||auth.localId!==req.loginUid||!auth.idToken)return res.status(403).json({error:'Acceso no permitido.'});
+  if((!finishing&&b.action!=='login')||!auth.localId||auth.localId!==req.loginUid||!auth.idToken)return res.status(403).json({error:'Acceso no permitido.'});
   const factor=await stepUp({uid:auth.localId,kind:p.admin_kind,email:p.email,origin,answer:b.factor,activation:req.activation});
-  if(factor)return res.status(200).json({factor});
+  if(factor){
+   res.setHeader('Set-Cookie',[beginFactor(auth,email.toLowerCase(),factor.issued,p.admin_kind,factor.enroll)]);
+   return res.status(200).json({factor});
+  }
   admin=auth.localId;
  }
  const remember=!admin&&b.remember===true;
  sessionCookies(res,auth.idToken,auth.refreshToken,remember,Date.now()+(admin?3600000:remember?30*86400000:12*3600000),admin);
  return res.status(200).json({profile:p,verificationSent});
  }catch(e){
+ if(e.factorStorage)return res.status(503).json({error:'Clyk no pudo guardar la llave. No crees otra por ahora.'});
  if(e.scheduleStatus)return res.status(e.scheduleStatus).json({error:'No se pudo completar la operación. Revisa los datos y tus permisos.'});
  if(e.serviceStatus)return res.status(e.serviceStatus).json({error:'No se pudo completar la operación. Revisa los datos y tus permisos.'});
  if(e.businessStatus)return res.status(e.businessStatus).json({error:'No se pudo completar la operación. Revisa los datos y tus permisos.'});
  if(e.vehicleStatus)return res.status(e.vehicleStatus).json({error:'No se pudo completar la operación. Revisa los datos y tus permisos.'});
  if(e.status===401){clearSession(res);return res.status(401).json({error:'Tu sesión expiró. Inicia sesión nuevamente.'});}
+ if(e.status===403&&req.body?.action==='factor')return res.status(403).json({error:'No pudimos confirmar la llave. Comprueba el código de activación y el dispositivo.'});
  if(e.status===403&&!e.upstream)return res.status(403).json({error:'Acceso no permitido.'});
- if(e.upstream==='TOO_MANY_ATTEMPTS_TRY_LATER'||e.status===429)return res.status(429).json({error:'Demasiados intentos. Intenta más tarde.'});
+ if(e.upstream?.startsWith('TOO_MANY_ATTEMPTS_TRY_LATER')||e.status===429)return res.status(429).json({error:'El proveedor de acceso ha pausado los intentos. Espera antes de volver a probar.'});
  const bad=['EMAIL_EXISTS','INVALID_LOGIN_CREDENTIALS','EMAIL_NOT_FOUND','INVALID_PASSWORD','USER_DISABLED','INVALID_ID_TOKEN','TOKEN_EXPIRED'];
  if(['INVALID_ID_TOKEN','TOKEN_EXPIRED'].includes(e.upstream)){clearSession(res);return res.status(401).json({error:'Tu sesión expiró. Inicia sesión nuevamente.'});}
  if(bad.includes(e.upstream))return res.status(req.method==='GET'?401:400).json({error:'No se pudo acceder. Verifica los datos o intenta iniciar sesión.'});
