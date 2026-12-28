@@ -25,7 +25,6 @@ const pinsOnMap = new Map();
 const mapIcons = {default: '/web/web-assets/map-pin-lime.svg', selected: '/web/web-assets/map-pin-violet.svg'};
 const mapStart = {center: [-80, 8.5], zoom: 5.5};
 const countryBounds = [[-83.1, 7.1], [-77.05, 9.85]];
-const westPanamaView = {center: [-79.922, 8.544], zoom: 11.7};
 const mapPadding = {top: 72, bottom: 42, left: 36, right: 36};
 let clykMap;
 let mapStatus = 'loading';
@@ -43,6 +42,8 @@ let mapInView = false;
 let introPlayed = false;
 let introTimer;
 let directoryTravel;
+let mapReturnTimer;
+let exploredMap = false;
 
 
 function renderMapStatus() {
@@ -59,12 +60,6 @@ function renderMapStatus() {
   ) : say('Cargando mapa…', 'Loading map…');
 }
 
-function cameraForPoints(points) {
-  const bounds = new mapLibrary.LngLatBounds(points[0], points[0]);
-  for (const point of points.slice(1)) bounds.extend(point);
-  return clykMap.cameraForBounds(bounds, {padding: mapPadding, maxZoom: 13.15});
-}
-
 function nearbyMapBusinesses(origin) {
   if (!origin) return new Map();
   return nearbyCatalogDistances(origin, businessesOnMap.map(business => [business.id, business.coordinates]));
@@ -72,21 +67,30 @@ function nearbyMapBusinesses(origin) {
 
 function regionalCamera() {
   const origin = visitorLocation?.status === 'nearby' ? visitorLocation : undefined;
-  if (origin) {
-    const center = [origin.longitude, origin.latitude];
-    const nearby = nearbyMapBusinesses(origin);
-    const points = businessesOnMap.filter(business => nearby.has(business.id))
-      .map(business => business.coordinates.slice().reverse());
-    return points.length ? cameraForPoints([center, ...points]) : {center, zoom: 12.6};
+  if (!origin) {
+    return clykMap.cameraForBounds(countryBounds, {padding: 34, maxZoom: 7}) || mapStart;
   }
-  const points = businessesOnMap.filter(business => business.isDirectory)
-    .map(business => business.coordinates.slice().reverse());
-  return points.length ? cameraForPoints(points) : westPanamaView;
+  const latitudeSpan = catalogRadiusKm / 111.2;
+  const longitudeSpan = latitudeSpan / Math.max(.01, Math.cos(origin.latitude * Math.PI / 180));
+  const bounds = [[origin.longitude - longitudeSpan, Math.max(-85, origin.latitude - latitudeSpan)],
+    [origin.longitude + longitudeSpan, Math.min(85, origin.latitude + latitudeSpan)]];
+  return clykMap.cameraForBounds(bounds, {padding: 32, maxZoom: 13.15})
+    || {center: [origin.longitude, origin.latitude], zoom: 10};
+}
+
+function queueMapReturn(delay) {
+  clearTimeout(mapReturnTimer);
+  if (!exploredMap || currentBusiness || visitorLocation?.status !== 'nearby') return;
+  mapReturnTimer = setTimeout(() => {
+    if (clykMap?.isMoving() || currentBusiness || !exploredMap) return;
+    exploredMap = false;
+    approachMap(640);
+  }, delay);
 }
 
 function approachMap(duration) {
   if (mapStatus !== 'ready') return;
-  const camera = regionalCamera() || westPanamaView;
+  const camera = regionalCamera();
   if (reducedMotion.matches || !duration) clykMap.jumpTo(camera);
   else clykMap.flyTo({...camera, duration, curve: 1.18});
 }
@@ -107,6 +111,8 @@ function startMapIntro() {
 }
 
 function takeMapControl() {
+  clearTimeout(mapReturnTimer);
+  exploredMap = false;
   clearTimeout(introTimer);
   introTimer = undefined;
   introPlayed = true;
@@ -119,22 +125,9 @@ function showNearbyBusinesses() {
   renderMapDetails();
   syncMapSelection();
   const origin = visitorLocation?.status === 'nearby' ? visitorLocation : undefined;
-  const nearby = origin ? nearbyMapBusinesses(origin) : undefined;
-  const places = businessesOnMap.filter(business => !nearby || nearby.has(business.id));
-  mapNearbyStatus.hidden = !origin || places.length > 0;
+  mapNearbyStatus.hidden = !origin || nearbyMapBusinesses(origin).size > 0;
   mapLocationStatus.hidden = true;
-  const duration = reducedMotion.matches ? 0 : 800;
-  const points = places.map(business => business.coordinates.slice().reverse());
-  if (origin) points.push([origin.longitude, origin.latitude]);
-  if (!points.length) return;
-  const zoom = 13.15;
-  if (points.length === 1) {
-    clykMap.easeTo({center: points[0], zoom, duration});
-  } else {
-    const bounds = new mapLibrary.LngLatBounds(points[0], points[0]);
-    for (const point of points.slice(1)) bounds.extend(point);
-    clykMap.fitBounds(bounds, {padding: 65, maxZoom: zoom, duration, linear: true});
-  }
+  approachMap(630);
 }
 
 function renderMapLocation() {
@@ -531,7 +524,8 @@ function installMapPins() {
 
 function updateMapPins() {
   const zoom = clykMap.getZoom();
-  const level = zoom < 8.7 ? 'country' : zoom < 10.4 ? 'area' : 'shops';
+  const shopZoom = visitorLocation?.status === 'nearby' ? 8.7 : 10.4;
+  const level = zoom < 8.7 ? 'country' : zoom < shopZoom ? 'area' : 'shops';
   if (mapCanvas.dataset.markerLevel === level) return;
   mapCanvas.dataset.markerLevel = level;
   for (const pin of pinsOnMap.values()) pin.node.tabIndex = level === 'shops' ? 0 : -1;
@@ -630,10 +624,15 @@ async function openClykMap() {
     mapCanvas.querySelector('.maplibregl-compact-show summary')?.click();
     installMapPins();
     instance.on('zoom', updateMapPins);
-    instance.on('moveend', placeMapLabels);
+    instance.on('moveend', () => {
+      placeMapLabels();
+      queueMapReturn(8000);
+    });
     instance.on('resize', placeMapLabels);
     instance.on('movestart', event => {
-      if (event.originalEvent) takeMapControl();
+      if (!event.originalEvent) return;
+      takeMapControl();
+      exploredMap = true;
     });
     updateMapPins();
     renderMapLocation();
@@ -657,6 +656,9 @@ byId('map-search-form').addEventListener('submit', event => {
 });
 mapSearch.addEventListener('input', renderMapDirectory);
 mapRetry.addEventListener('click', openClykMap);
+mapPanel.addEventListener('pointerleave', event => {
+  if (event.pointerType !== 'touch') queueMapReturn(600);
+});
 mapNearby.addEventListener('click', showNearbyBusinesses);
 mapLocate.addEventListener('click', async () => {
   takeMapControl();
@@ -673,6 +675,7 @@ mapLocate.addEventListener('click', async () => {
 });
 document.addEventListener('clyk:location', () => {
   renderMapLocation();
+  if (mapStatus === 'ready') updateMapPins();
   renderDriveTime();
   renderMapDirectory();
   if (visitorLocation?.status === 'nearby' && introPlayed && (!currentBusiness || usingMapLocation)) approachMap(740);
@@ -681,6 +684,7 @@ for (const [id, direction] of [['map-zoom-in', 1], ['map-zoom-out', -1]]) {
   byId(id).addEventListener('click', () => {
     if (mapStatus !== 'ready') return;
     takeMapControl();
+    exploredMap = true;
     clykMap.zoomTo(clykMap.getZoom() + direction, {duration: reducedMotion.matches ? 0 : 290});
   });
 }
