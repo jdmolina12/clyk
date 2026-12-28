@@ -4,7 +4,7 @@ El servidor exige identidad Firebase y perfil activo único. Cada acceso adminis
 
 ## Operación
 
-- Recuperar una contraseña desde /login. La aplicación exige de 15 a 128 caracteres. Mantener una política equivalente en el proveedor. El restablecimiento de contraseña por sí solo no reemplaza una llave.
+- Recuperar una contraseña desde /login. Clyk exige de 8 a 128 caracteres en el registro y en el inicio de sesión. La cuenta propietaria requiere al menos 15 al entrar. La cuenta configurada del programador puede conservar su contraseña de 8 o más caracteres y requiere una llave de acceso. El restablecimiento de contraseña por sí solo no reemplaza una llave.
 - Antes de sustituir una llave perdida, verificar la identidad fuera de la aplicación, suspender el acceso, revocar sesiones, rotar el código y conservar trazabilidad. No borrar las hojas de credenciales como solución de soporte.
 - Mantener los secretos privados en Vercel y restringir las cuentas con escritura sobre la hoja. No compartir credenciales del proveedor. Revisar los eventos backup_failed y audit_write_failed en los registros de Vercel.
 - Los límites de la función y el rechazo de pruebas repetidas son por instancia. El firewall compartido registra excesos en los desafíos y la encuesta sin bloquearlos. El desafío de cálculo ayuda a frenar bots, sin asegurar que cada visitante sea humano.

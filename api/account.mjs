@@ -210,7 +210,7 @@ export default async function handler(req,res){
  return res.status(200).json({profile:await audited(await verifiedIdentity(req,session),b,()=>profile(req,session,fields,true))});
  }
  const email=finishing?pending.email:clean(b.email,254).toLowerCase(), password=b.password;
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||(!finishing&&(typeof password!=='string'||Array.from(password).length<15||password.length>128)))return res.status(400).json({error:'Revisa tu correo y contraseña (mínimo 15 caracteres, usa Recuperar contraseña si necesitas actualizarla).'});
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||(!finishing&&(typeof password!=='string'||Array.from(password).length<8||password.length>128)))return res.status(400).json({error:'Revisa tu correo y contraseña. El mínimo es de 8 caracteres.'});
  if(!['register','login','factor'].includes(b.action))return res.status(400).json({error:'Solicitud inválida.'});
  const fields={first:clean(b.first_name,80),last:clean(b.last_name,80),phone:clean(b.phone,30),province:clean(b.province,80)};
  if(b.action==='register'&&(!fields.first||!fields.last||!['Bocas del Toro','Chiriquí','Coclé','Colón','Darién','Herrera','Los Santos','Panamá','Panamá Oeste','Veraguas'].includes(fields.province)||b.accept!==true))return res.status(400).json({error:'Completa tu nombre y apellido.'});
@@ -228,6 +228,9 @@ export default async function handler(req,res){
  if(finishing&&!p.is_admin)return res.status(403).json({error:'Acceso no permitido.'});
  if(p.is_admin){
   if((!finishing&&b.action!=='login')||!auth.localId||auth.localId!==req.loginUid||!auth.idToken)return res.status(403).json({error:'Acceso no permitido.'});
+  if(!finishing&&p.admin_kind!=='developer'&&Array.from(password).length<15){
+   return res.status(400).json({error:'Esta cuenta administrativa requiere al menos 15 caracteres. Usa la opción de recuperación si necesitas cambiar tu contraseña.'});
+  }
   const factor=await stepUp({uid:auth.localId,kind:p.admin_kind,email:p.email,origin,answer:b.factor,activation:req.activation});
   if(factor){
    res.setHeader('Set-Cookie',[beginFactor(auth,email.toLowerCase(),factor.issued,p.admin_kind,factor.enroll)]);
