@@ -79,5 +79,11 @@
       "**": false,
       "main": true
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/backup",
+      "schedule": "0 8 * * *"
+    }
+  ]
 }
