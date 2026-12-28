@@ -13,6 +13,18 @@
   ],
   "rewrites": [
     {
+      "source": "/encuesta/panel/conductores",
+      "destination": "/encuesta/panel.html"
+    },
+    {
+      "source": "/encuesta/panel/locales",
+      "destination": "/encuesta/panel-locales.html"
+    },
+    {
+      "source": "/encuesta/locales",
+      "destination": "/encuesta/locales.html"
+    },
+    {
       "source": "/encuesta/panel",
       "destination": "/encuesta/panel.html"
     },

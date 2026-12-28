@@ -6,6 +6,7 @@ export default async function handler(req,res){
  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
  const deny=()=>res.status(403).json({error:'Acceso reservado.'});
  if(!['GET','PUT'].includes(req.method))return deny();
+ if(req.method==='PUT' && req.query?.kind==='local')return deny();
  if(!allowAction(req.method==='GET'?'account_read':'update',clientIp(req)).ok)return res.status(429).json({error:'Intenta más tarde.'});
  if(req.method==='PUT'&&(req.headers.origin!==(process.env.CLYK_PUBLIC_ORIGIN||'https://clyk-sigma.vercel.app')||
   req.headers['content-type']?.split(';')[0]?.trim()!=='application/json'||!req.body||Buffer.byteLength(JSON.stringify(req.body))>4096))return deny();

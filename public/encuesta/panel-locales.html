@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es-PA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121116"><meta name="robots" content="noindex,nofollow">
+<title>Locales · Validación de mercado | Clyk</title>
+<link rel="icon" href="/encuesta/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/encuesta/styles.css">
+<script type="module" src="/encuesta/panel-locales.js"></script>
+</head>
+<body class="panel-page">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="site-header"><img src="/encuesta/marca.webp" alt="Clyk" width="103" height="33"><span>Panel privado</span></header>
+<main id="contenido" class="panel-layout">
+  <div class="panel-hero">
+    <div><h1>Locales</h1><p>Demanda, operación y oportunidades de negocio para Clyk.</p></div>
+    <nav class="toolbar" aria-label="Paneles de encuestas">
+      <a href="/encuesta/panel/conductores" class="secondary">Conductores</a>
+      <a href="/encuesta/panel/locales" class="primary" aria-current="page">Locales</a>
+    </nav>
+    <button type="button" class="secondary" id="refresh" hidden>Actualizar datos</button>
+  </div>
+  <section class="box" id="gate"><p id="loading" role="status">Cargando el panel…</p>
+    <a class="primary" id="login" href="/login?panel=survey-local" target="_top" hidden>Entrar a Clyk</a>
+  </section>
+  <div id="dashboard" hidden>
+    <section class="box share-box">
+      <div><h2>Encuesta para locales</h2><p>Comparte el formulario con dueños, administradores y encargados de lavaautos.</p></div>
+      <div class="toolbar"><a class="primary" id="whatsapp" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+        <button class="secondary" id="copy" type="button">Copiar enlace</button>
+        <a class="secondary" href="/encuesta/locales?via=campo" target="_blank" rel="noopener">Modo entrevista</a>
+      </div><p class="status" role="status" id="notice" hidden></p>
+    </section>
+    <section class="box">
+      <h2>Filtrar locales</h2>
+      <div class="filter-grid">
+        <label>Provincia <select id="province"><option value="">Todas</option></select></label>
+        <label>Zona <input id="area" type="search" placeholder="Ej. Bejuco, Chame"></label>
+        <label>Nombre del local <input id="business" type="search" placeholder="Buscar lavaauto"></label>
+        <label>Canal <select id="channel"><option value="">Todos</option><option value="whatsapp">WhatsApp</option><option value="campo">Presencial</option><option value="directo">Enlace directo</option></select></label>
+        <label>Desde <input id="from" type="date"></label><label>Hasta <input id="to" type="date"></label>
+      </div><p id="selection" class="muted"></p>
+    </section>
+    <div id="kpis" class="kpi-grid" aria-label="Indicadores principales"></div>
+    <section class="box"><h2>Demanda semanal</h2><p class="muted">Selección múltiple: los porcentajes se calculan por local encuestado que respondió y pueden sumar más del 100%.</p>
+      <div class="chart-grid"><div><h3>Mejores días de venta</h3><div id="bestDays"></div></div><div><h3>Peores días de venta</h3><div id="worstDays"></div></div></div>
+    </section>
+    <div class="chart-grid">
+      <section class="box"><h2>Volumen de autos por día</h2><div id="volume"></div></section>
+      <section class="box"><h2>Tiempo del lavado básico</h2><div id="washTime"></div></section>
+      <section class="box"><h2>Prioridades del servicio</h2><div id="priority"></div></section>
+      <section class="box"><h2>Captación de clientes</h2><div id="acquisition"></div></section>
+      <section class="box"><h2>Promociones actuales</h2><div id="promotions"></div></section>
+      <section class="box"><h2>Fidelización actual</h2><div id="loyalty"></div></section>
+      <section class="box"><h2>Registro de ventas</h2><div id="records"></div></section>
+      <section class="box"><h2>Organización de citas</h2><div id="arrivals"></div></section>
+      <section class="box"><h2>Principal reto comercial</h2><div id="challenge"></div></section>
+      <section class="box"><h2>Interés en promociones de Clyk</h2><div id="promoInterest"></div></section>
+      <section class="box"><h2>Promover Clyk a clientes habituales</h2><div id="adoption"></div></section>
+      <section class="box"><h2>Funciones prioritarias del MVP</h2><div id="features"></div></section>
+      <section class="box"><h2>Modelo de cobro preferido</h2><div id="paymentModel"></div></section>
+      <section class="box"><h2>Barreras de adopción</h2><div id="concern"></div></section>
+      <section class="box"><h2>Próximo paso del piloto</h2><div id="pilot"></div></section>
+      <section class="box"><h2>Servicio más solicitado</h2><div id="mainService"></div></section>
+    </div>
+    <section class="box">
+      <h2>Respuestas de locales</h2><p class="muted">Consulta cada entrevista; los CSV respetan los filtros. El archivo de contactos solo incluye quienes autorizaron el seguimiento.</p>
+      <div class="toolbar"><button class="secondary" type="button" id="export">Descargar respuestas CSV</button><button class="secondary" type="button" id="contacts">Descargar contactos CSV</button></div>
+      <div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Local</th><th>Zona</th><th>Autos/día</th><th>Cupos extra/día</th><th>Prueba</th><th>Detalle</th></tr></thead><tbody id="recent"></tbody></table></div>
+      <p id="view-count" class="muted"></p><button class="secondary" id="more" type="button" hidden>Ver más respuestas</button>
+    </section>
+  </div>
+</main>
+</body></html>

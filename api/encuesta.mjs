@@ -1,6 +1,7 @@
 import {validProof} from '../lib/antibot.mjs';
 import {allowAction,clientIp} from '../lib/account-security.mjs';
 import { cleanSubmission, surveyVersion } from '../public/encuesta/schema.js';
+import { cleanMerchantSubmission, merchantVersion } from '../public/encuesta/merchant-schema.js';
 import {surveyRequest} from '../lib/survey-bridge.mjs';
 const officialOrigin = process.env.CLYK_PUBLIC_ORIGIN || 'https://clyk-sigma.vercel.app';
 
@@ -24,14 +25,16 @@ export default async function submitSurvey(request, response) {
   if(!allowAction('survey',clientIp(request)).ok)return response.status(429).json({error:'Intenta más tarde.'});
   if(!await validProof(request.body.proof,'survey',clientIp(request)))return response.status(400).json({error:'Verifica el formulario.'});
   const { id, answers, version, source, companyWebsite } = request.body;
+  const kind = request.body.kind === 'local' ? 'local' : 'driver';
+  if(request.body.kind !== undefined && !['local','driver'].includes(request.body.kind))return response.status(400).json({error:'Tipo de encuesta inválido.'});
   if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
-      version !== surveyVersion || companyWebsite || !answers || typeof answers !== 'object' || Array.isArray(answers)) {
+      version !== (kind === 'local' ? merchantVersion : surveyVersion) || companyWebsite || !answers || typeof answers !== 'object' || Array.isArray(answers)) {
     return response.status(400).json({ error: 'Formato inválido.' });
   }
   let body;
   try {
     body = JSON.stringify({
-      id, version, answers: cleanSubmission(answers, version),
+      id, version, answers: kind === 'local' ? cleanMerchantSubmission(answers, version) : cleanSubmission(answers, version),
       source: ['campo', 'whatsapp'].includes(source) ? source : 'directo'
     });
   } catch {
@@ -39,7 +42,7 @@ export default async function submitSurvey(request, response) {
   }
 
   try {
-    const upstream=await surveyRequest('POST',{},body);
+    const upstream=await surveyRequest('POST',{kind},body);
     const result = await upstream.json();
     if (upstream.ok && result.ok === true) return response.status(200).json({ ok: true });
     if (upstream.status === 400 && typeof result.error === 'string') {
