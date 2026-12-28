@@ -17,6 +17,15 @@ export default async function handler(req,res){
    .map(r=>(r.values||[]).map(c=>Object.values(c.userEnteredValue||{})[0]));
   const admins=rows.filter(adminRowWrapper);
   const ready=admins.length===2&&new Set(admins.map(r=>r[1])).size===2&&new Set(admins.map(r=>r[4].trim().toLowerCase())).size===2&&admins.every(r=>String(r[10]).toLowerCase()==='true');
+  if(req.headers['x-clyk-check']==='accounts'){
+   const checks={};
+   for(const [kind,email] of Object.entries(JSON.parse(process.env.CLYK_ADMIN_IDENTITIES))){
+    const matches=rows.filter(r=>typeof r[4]==='string'&&r[4].trim().toLowerCase()===email);
+    const row=matches[0]||[];
+    checks[kind]={unique:matches.length===1,hasUid:!!row[1],active:row[8]==='active',admin:row[7]==='admin',verified:String(row[10]).toLowerCase()==='true'};
+   }
+   return res.json({checks});
+  }
   await storeCopy(bytes,checksum(bytes));
   console.info('backup_verified');
   return res.json({ok:true,adminsReady:ready});
