@@ -31,7 +31,7 @@
         <details class="nav-panel" open>
           <summary><span class="menu-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span data-copy="menu">Menú</span></summary>
           <nav aria-label="Navegación principal" data-copy-aria-label="navigation">
-            <a href="#inicio" aria-current="location" data-copy="home">Inicio</a><a href="#servicios" data-copy="services">Servicios</a><a href="#como-funciona" data-copy="how">Cómo funciona</a><a href="#mapa">Clyk Map</a><a href="#preguntas" data-copy="help">Ayuda</a>
+            <a href="#inicio" aria-current="location" data-copy="home">Inicio</a><a href="#servicios" data-copy="services">Servicios</a><a href="#mapa">Clyk Map</a><a href="#como-funciona" data-copy="how">Cómo funciona</a><a href="#preguntas" data-copy="help">Ayuda</a>
           </nav>
         </details>
         <details class="language-panel">
@@ -48,10 +48,34 @@
           </span>
         </a>
         <a class="account-icon" id="account-nav" href="/login" aria-label="Mi cuenta" title="Mi cuenta"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></a>
-        <svg class="glass-definition" aria-hidden="true" width="0" height="0" focusable="false">
-          <defs><clipPath id="mast-glass-shape"></clipPath></defs>
-        </svg>
         <span class="mast-glass" aria-hidden="true"></span>
+        <svg class="mast-rim" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="mast-glass-shape"><path data-glass-outline/></clipPath>
+            <filter id="mast-lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+              <feImage id="mast-lens-map" x="0" y="0" preserveAspectRatio="none" result="map"/>
+              <feDisplacementMap in="SourceGraphic" in2="map" scale="40" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+            <filter id="mast-soft" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+            <filter id="mast-shade" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+            <linearGradient id="mast-light" x2=".12" y2="1">
+              <stop stop-color="#fff" stop-opacity=".95"/><stop offset=".42" stop-color="#fff" stop-opacity=".16"/>
+              <stop offset=".62" stop-color="#e5d2ff" stop-opacity=".12"/><stop offset="1" stop-color="#f3e8ff" stop-opacity=".62"/>
+            </linearGradient>
+            <mask id="mast-outside" maskUnits="userSpaceOnUse" x="-60" y="-60" width="3000" height="240">
+              <rect x="-60" y="-60" width="3000" height="240" fill="#fff"/><path data-glass-outline/>
+            </mask>
+            <mask id="mast-edge" maskUnits="userSpaceOnUse" x="-60" y="-60" width="3000" height="240">
+              <path data-glass-outline fill="#fff" stroke="#fff" stroke-width="2"/><path data-glass-outline/>
+            </mask>
+            <mask id="mast-bevel" maskUnits="userSpaceOnUse" x="-60" y="-60" width="3000" height="240">
+              <g filter="url(#mast-soft)"><rect x="-60" y="-60" width="3000" height="240" fill="#fff"/><path data-glass-outline/></g>
+            </mask>
+          </defs>
+          <g mask="url(#mast-outside)"><path data-glass-outline class="mast-shade" filter="url(#mast-shade)" transform="translate(0 8)"/></g>
+          <g clip-path="url(#mast-glass-shape)"><rect data-glass-light fill="url(#mast-light)" mask="url(#mast-bevel)"/></g>
+          <rect data-glass-light fill="url(#mast-light)" mask="url(#mast-edge)"/>
+        </svg>
       </div>
     </div>
   </header>
@@ -107,21 +131,6 @@
       </div>
     </section>
 
-    <section id="como-funciona" class="journey" aria-labelledby="journey-title">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <div><h2 id="journey-title" class="headline-react"><span data-copy="journeyFirst">De la búsqueda</span><br><em><span data-copy="journeyAccent">a la cita.</span></em></h2></div>
-          <p><span data-copy="journeyIntro">Elige el servicio, tu vehículo y un horario disponible.</span></p>
-        </div>
-        <ol class="road">
-          <li class="road-step"><span class="marker">01</span><div><h3 data-copy="pickArea">Encuentra tu zona.</h3><p data-copy="browseArea">Usa tu ubicación o busca por provincia, categoría, ciudad o comercio.</p></div></li>
-          <li class="road-step"><span class="marker">02</span><div><h3><span data-copy="compare">Compara opciones.</span></h3><p><span data-copy="compareIntro">Revisa qué incluye el servicio, cuánto tarda y su precio publicado.</span></p></div></li>
-          <li class="road-step"><span class="marker">03</span><div><h3><span data-copy="schedule">Solicita tu reserva.</span></h3><p><span data-copy="scheduleIntro">Registra tu carro y elige la hora. El comercio confirma tu solicitud.</span></p></div></li>
-        </ol>
-        <a class="button button-lime" href="#servicios"><span data-copy="searchLabel">Buscar un servicio</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
-      </div>
-    </section>
-
     <section id="mapa" class="brand-story wrap" aria-labelledby="brand-title">
       <div class="brand-grid reveal">
         <div id="map-panel" class="map-panel">
@@ -157,6 +166,21 @@
       </div>
     </section>
 
+    <section id="como-funciona" class="journey" aria-labelledby="journey-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div><h2 id="journey-title" class="headline-react"><span data-copy="journeyFirst">De la búsqueda</span><br><em><span data-copy="journeyAccent">a la cita.</span></em></h2></div>
+          <p><span data-copy="journeyIntro">Elige el servicio, tu vehículo y un horario disponible.</span></p>
+        </div>
+        <ol class="road">
+          <li class="road-step"><span class="marker">01</span><div><h3 data-copy="pickArea">Encuentra tu zona.</h3><p data-copy="browseArea">Usa tu ubicación o busca por provincia, categoría, ciudad o comercio.</p></div></li>
+          <li class="road-step"><span class="marker">02</span><div><h3><span data-copy="compare">Compara opciones.</span></h3><p><span data-copy="compareIntro">Revisa qué incluye el servicio, cuánto tarda y su precio publicado.</span></p></div></li>
+          <li class="road-step"><span class="marker">03</span><div><h3><span data-copy="schedule">Solicita tu reserva.</span></h3><p><span data-copy="scheduleIntro">Registra tu carro y elige la hora. El comercio confirma tu solicitud.</span></p></div></li>
+        </ol>
+        <a class="button button-lime" href="#servicios"><span data-copy="searchLabel">Buscar un servicio</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+      </div>
+    </section>
+
     <section class="questions wrap" id="preguntas" aria-labelledby="faq-title">
       <div class="faq-title reveal"><h2 id="faq-title" class="headline-react"><span data-copy="faqFirst">Preguntas</span><br><em><span data-copy="faqAccent">frecuentes.</span></em></h2></div>
       <div class="accordion">
@@ -165,8 +189,12 @@
         <details><summary><span data-copy="servicesQuestion">¿Qué servicios puedo encontrar?</span></summary><p><span data-copy="servicesAnswer">Lavados, detailing, llantas, baterías, aceite, mecánica, frenos y chapistería. Las categorías disponibles varían por provincia.</span></p></details>
         <details><summary><span data-copy="demoQuestion">¿Se confirma una cita de verdad?</span></summary><p><span data-copy="demoAnswer">Tu solicitud se envía al comercio, que confirma la cita. Consulta su estado en Mis reservas. No se realiza ningún cobro en línea.</span></p></details>
         <details><summary><span data-copy="accountQuestion">¿Necesito una cuenta?</span></summary><p><span data-copy="accountAnswer">Puedes explorar los servicios sin cuenta. Para solicitar una reserva, crea tu cuenta, verifica tu correo y registra tu vehículo.</span></p></details>
-        <details><summary data-copy="merchantQuestion">¿Tienes un negocio automotriz?</summary><p data-copy="merchantAnswer">Regístrate y solicita la aprobación de tu comercio desde tu perfil.</p><a href="/login#business-section" data-copy="merchantJoin">Registrar mi comercio</a></details>
       </div>
+      <aside class="business-invite reveal">
+        <h3 data-copy="merchantQuestion">¿Tienes un negocio automotriz?</h3>
+        <p data-copy="merchantAnswer">Regístrate y solicita la aprobación de tu comercio desde tu perfil.</p>
+        <a class="button button-dark" href="/login#business-section" data-copy="merchantJoin">Registrar mi comercio</a>
+      </aside>
     </section>
   </main>
 

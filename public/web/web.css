@@ -1,7 +1,7 @@
 @font-face{font-family:Clyk Gothic;src:url(web-assets/urw-gothic-demi.woff2) format("woff2");font-weight:600; font-display:swap}
 @font-face{font-family:FreeSans;src:url(web-assets/FreeSans.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:FreeSans;src:url(web-assets/FreeSansBold.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{--checkout-font:FreeSans,Arial,sans-serif;--ink:#121116;--paper:#fefffc;--lime:#d0ff00;--violet:#8116e0;--lavender:#cda7fb;--muted:#626069;--line:#dfdde3;--wrap:min(1280px,calc(100% - 100px));--header:76px}
+:root{--checkout-font:FreeSans,Arial,sans-serif;--ink:#121116;--paper:#fefffc;--lime:#d0ff00;--violet:#8116e0;--lavender:#cda7fb;--muted:#626069;--line:#dfdde3;--wrap:min(1280px,calc(100% - 100px));--header:106px}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header) + 20px)}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -32,20 +32,23 @@ em{font-style:normal;color:var(--violet)}
   background:var(--nav-shell);
   clip-path:polygon(0 0,19% 8%,33% 25%,45% 30%,55% 30%,67% 25%,81% 8%,100% 0,100% 100%,81% 92%,67% 75%,55% 70%,45% 70%,33% 75%,19% 92%,0 100%);
 }
-.mast-cluster>.glass-definition,.mast-cluster>.mast-glass{position:absolute;pointer-events:none}
-.mast-glass{display:none;inset:0;z-index:-1}
+.mast-cluster>.mast-glass,.mast-cluster>.mast-rim{display:none;position:absolute;inset:-40px -10px;z-index:-1;pointer-events:none}
+.mast-rim{width:calc(100% + 20px);height:calc(100% + 80px);overflow:visible}
+.mast-shade{fill:#110819;opacity:.34}
+/* No filter or opacity on any ancestor: either one cuts backdrop-filter off from the page. */
 .mast-cluster.has-glass{filter:none}
+.mast-cluster.has-glass>.mast-rim{display:block}
 .mast-cluster.has-glass>.mast-glass{
   display:block;
-  clip-path:url(#mast-glass-shape);
   background:#382a46;
-  background:linear-gradient(180deg,#ffffff25 0%,#e5d2ff08 28%,transparent 58%,#ffffff0e 91%,#ffffff28 100%),linear-gradient(115deg,#e5d2ff12,transparent 42%,#140c1b20),#382a469e;
-  -webkit-backdrop-filter:blur(23px) saturate(1.48) brightness(.92);
-  backdrop-filter:blur(23px) saturate(1.48) brightness(.92);
+  background:linear-gradient(180deg,#ffffff1f 40px,transparent 64px,#ffffff12 calc(100% - 40px)),#3a1c5c80;
+  -webkit-backdrop-filter:blur(14px) saturate(1.8) brightness(.5);
+  backdrop-filter:blur(14px) saturate(1.8) brightness(.5);
 }
-.mast-cluster.has-glass>:is(.brand-chip,.nav-panel,.language-panel){background:transparent;border-color:transparent}
+/* Chromium only (web.js decides): bends the page along the edge of the shape. */
+.mast-cluster.has-lens>.mast-glass{backdrop-filter:blur(4px) url(#mast-lens) saturate(1.8) brightness(.5)}
+.mast-cluster.has-glass>:is(.brand-chip,.nav-panel,.language-panel,.request-link,.account-icon){background:transparent;border-color:transparent}
 .mast-cluster.has-glass>:is(.nav-panel,.language-panel,.request-link)::before{display:none}
-.mast-cluster.has-glass>.request-link{background-clip:padding-box;border-color:#e8ceff38}
 .wordmark{display:inline-flex;align-items:center;flex-shrink:0}
 .wordmark img{height:32px;width:auto}
 .brand-chip,.nav-panel,.language-panel,.request-link{background:var(--nav-shell);border:1px solid transparent;border-radius:22px}
@@ -407,7 +410,7 @@ dialog h2{font-size:clamp(2.05rem,6vw,3.1rem);margin-bottom:14px}
 @keyframes arrive{from{opacity:0;translate:0 25px}to{opacity:1;translate:0 0}}
 @media(max-width:1060px){:root{--wrap:calc(100% - 64px)}h1{font-size:clamp(4.3rem,8.4vw,6rem)}.hero-wrap{padding-top:66px;min-height:580px}.hero-actions{gap:14px}.hero-art{aspect-ratio:1.13}}
 @media(max-width:860px){
-  :root{--wrap:calc(100% - 34px);--header:60px}
+  :root{--wrap:calc(100% - 34px);--header:84px}
   .mast-cluster{--nav-gap:6px}
   .mast-inner,.mast-inner summary{justify-content:center}
   .mast-inner .nav-panel>summary{display:flex}
@@ -565,8 +568,6 @@ html{touch-action:manipulation}
 
 /* Optical finish only: preserve every original capsule, bridge, gap and dimension. */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- .mast-cluster.has-glass .mast-glass{box-shadow:inset 0 1px 1px #ffffff3d,inset 0 -1px 1px #ffffff20}
- .mast-cluster.has-glass>.account-icon{background:linear-gradient(155deg,#ffffff18,transparent 55%,#ffffff0a),#30233c99;-webkit-backdrop-filter:blur(23px) saturate(1.48);backdrop-filter:blur(23px) saturate(1.48);box-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 0 #ffffff14,0 4px 12px #11081925}
  .mast-cluster.has-glass>.account-icon:is(:hover,:focus-visible){background:#e4ff64}
  .mast-cluster.has-glass .mast-inner nav{box-shadow:none}
  .mast-cluster.has-glass>.nav-panel>nav{border-color:#ffffff32;box-shadow:inset 0 1px 0 #ffffff21,inset 0 -1px 0 #ffffff0e}
@@ -579,7 +580,6 @@ html{touch-action:manipulation}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
  .mast-cluster.has-glass>.mast-glass{background:#382a46;-webkit-backdrop-filter:none;backdrop-filter:none}
- .mast-cluster.has-glass>.account-icon{background:#30233c;-webkit-backdrop-filter:none;backdrop-filter:none}
  .mast-cluster.has-glass>.account-icon:is(:hover,:focus-visible){background:#e4ff64}
  .mast-cluster.has-glass .language-options{background:#231b2b;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
@@ -671,20 +671,25 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Aria
 
 /* ---------- Header: slides away on scroll down, glides back on scroll up ---------- */
 .masthead{
-  transition:transform .55s var(--ease-out),opacity .4s ease;
+  transition:transform .55s var(--ease-out);
   will-change:transform;
 }
-.masthead.is-hidden{transform:translate3d(0,calc(-100% - 18px),0);opacity:0}
+.masthead.is-hidden{transform:translate3d(0,calc(-100% - 30px),0)}
 .masthead .mast-cluster{transition:transform .5s var(--ease-out),filter .5s ease}
-.masthead.is-scrolled .mast-cluster{transform:translateY(-5px);filter:drop-shadow(0 10px 22px #11081955)}
-.masthead.is-scrolled .mast-cluster.has-glass{filter:drop-shadow(0 10px 24px #1108194d)}
+.masthead.is-scrolled .mast-cluster{filter:drop-shadow(0 10px 22px #11081955)}
+.masthead.is-scrolled .mast-cluster.has-glass{filter:none}
 .motion .masthead{animation:mast-enter .8s .05s var(--ease-out) backwards}
-@keyframes mast-enter{from{transform:translate3d(0,-110%,0);opacity:0}to{transform:none;opacity:1}}
+@keyframes mast-enter{from{transform:translate3d(0,-140%,0)}to{transform:none}}
 .mast-inner nav a{transition:background .25s ease,color .25s ease,box-shadow .25s ease}
 /* Mobile menu and language list drop in instead of popping */
 @media(max-width:860px){
   .motion .mast-inner .nav-panel[open]>nav{animation:menu-drop .34s var(--ease-out) both;transform-origin:top left}
   .mast-inner nav a{padding:12px 16px}
+  .mast-cluster.has-glass .mast-inner nav,.mast-cluster.has-glass>.nav-panel>nav{
+    background:linear-gradient(160deg,#ffffff1f,transparent 45%),#2a1f35c9;border-color:#ffffff3d;
+    -webkit-backdrop-filter:blur(8px) saturate(1.8) brightness(.6);backdrop-filter:blur(8px) saturate(1.8) brightness(.6);
+    box-shadow:inset 0 1px 0 #ffffff8c,inset 0 -1px 1px #ffffff38,0 14px 30px #10081970;
+  }
 }
 .motion .language-panel[open]>.language-options{animation:menu-drop .3s var(--ease-out) both;transform-origin:top right}
 @keyframes menu-drop{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
@@ -804,7 +809,6 @@ input:focus,select:focus{outline:none;border-color:#a15bef;box-shadow:0 0 0 4px 
 }
 @media(prefers-reduced-motion:reduce){
   .masthead,.masthead .mast-cluster{transition:none}
-  .masthead.is-scrolled .mast-cluster{transform:none}
 }
 .merchant-avatar{display:grid;place-items:center;flex:none;width:52px;height:52px;padding:4px;object-fit:contain;
   border:1px solid #e3d3ef;border-radius:12px;background:#fff;color:#5d1c93;font:700 .9rem/1 system-ui,sans-serif}
@@ -995,3 +999,36 @@ h1,h2,h3{letter-spacing:-.04em;text-wrap:balance}
 @media(max-width:430px){:root{--edge:16px}}
 @media(max-width:360px){:root{--edge:14px}.directory-price strong{font-size:.92rem}}
 @media(prefers-reduced-motion:reduce){.button:active{transform:none}}
+
+/* Small tablets: the full menu is wider than the screen right above the compact breakpoint. */
+@media(min-width:861px) and (max-width:940px){.mast-inner .brand-chip{padding-inline:10px}.mast-inner nav a{padding-inline:7px}.request-label{padding-inline:9px}}
+
+/* Glass drop that marks the current section and stretches towards the next one. */
+.mast-inner nav.has-drop a{position:relative;z-index:1}
+.mast-inner nav.has-drop a[aria-current],.mast-inner nav.has-drop a[aria-current]:hover{background:transparent;box-shadow:none;color:#fff}
+.nav-drop{
+  --ease-settle:cubic-bezier(.34,1.12,.64,1); /* softer than --ease-spring: on long jumps that one overshoots past the label */
+  position:absolute;z-index:0;border-radius:999px;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,#ffffff33,#ffffff1f);
+}
+.nav-drop.is-visible{opacity:1}
+/* left/right instead of a scale: the round ends must not distort while the drop stretches. */
+.nav-drop[data-direction=forward]{transition:right .26s var(--ease-out),bottom .26s var(--ease-out),left .52s var(--ease-settle),top .52s var(--ease-settle)}
+.nav-drop[data-direction=back]{transition:left .26s var(--ease-out),top .26s var(--ease-out),right .52s var(--ease-settle),bottom .52s var(--ease-settle)}
+@media(min-width:861px){.mast-inner nav.has-drop{position:relative}}
+@media(max-width:860px){.nav-drop{border-radius:16px}}
+@media(prefers-reduced-motion:reduce){.nav-drop[data-direction]{transition:none}}
+
+/* Page order: services, then the map that locates them, then how booking works. */
+.brand-story{padding-block:0 var(--section)}
+/* Business sign-up sits under the FAQ title instead of hiding inside the last question. */
+.business-invite{display:grid;justify-items:start;align-content:start;gap:var(--s3);padding:var(--s5);border-radius:24px;background:var(--violet-soft)}
+.business-invite h3{font-family:Clyk Gothic,system-ui,sans-serif;font-size:1.35rem;line-height:1.2;text-wrap:balance}
+.business-invite p{color:var(--muted)}
+.business-invite .button{margin-top:var(--s2)}
+@media(min-width:861px){
+  .questions{grid-template-rows:auto 1fr}
+  .faq-title{position:static}
+  .accordion{grid-column:2/-1;grid-row:1/span 2}
+  .business-invite{grid-column:1;grid-row:2;align-self:end}
+}
