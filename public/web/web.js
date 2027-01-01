@@ -564,7 +564,11 @@ if (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdr
   reducedTransparency.addEventListener('change', updateGlassPreference);
 }
 navPanel.querySelector('nav').addEventListener('click', event => {
-  if (compactNav.matches && event.target.closest('a')) navPanel.open = false;
+  const link = event.target.closest('a');
+  if (!link) return;
+  startNavJump(link);
+  // On phones, let the drop reach the chosen row before the panel closes.
+  if (compactNav.matches) setTimeout(() => { navPanel.open = false; }, reducedMotion.matches ? 0 : 380);
 });
 document.addEventListener('click', event => {
   if (!languagePanel.contains(event.target)) languagePanel.open = false;
@@ -632,12 +636,60 @@ const sections = navLinks.map(link => document.querySelector(link.hash));
 const clamp = n => Math.max(0, Math.min(1, n));
 let pendingFrame = false;
 
+// Glass drop behind the current link. The edge facing the next section leads and the other catches up.
+const navList = navPanel.querySelector('nav');
+const navDrop = document.createElement('span');
+navDrop.className = 'nav-drop';
+navDrop.setAttribute('aria-hidden', 'true');
+navList.prepend(navDrop);
+navList.classList.add('has-drop');
+let dropLink = null;
+function moveNavDrop(link, animate = true) {
+  const visible = Boolean(link?.offsetWidth);
+  navDrop.classList.toggle('is-visible', visible);
+  if (!visible) { dropLink = null; return; }
+  const slide = animate && dropLink && dropLink !== link && !reducedMotion.matches;
+  if (slide) navDrop.dataset.direction = navLinks.indexOf(link) > navLinks.indexOf(dropLink) ? 'forward' : 'back';
+  else delete navDrop.dataset.direction;
+  const {offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height} = link;
+  Object.assign(navDrop.style, {
+    left: `${left}px`, top: `${top}px`,
+    right: `${navList.clientWidth - left - width}px`, bottom: `${navList.clientHeight - top - height}px`,
+  });
+  if (slide) {
+    const squash = compactNav.matches ? 'scaleX(.95)' : 'scaleY(.84)';
+    navDrop.animate({transform: ['none', squash, 'none']}, {duration: 420, easing: 'ease-in-out'});
+  }
+  dropLink = link;
+}
+new ResizeObserver(() => moveNavDrop(navLinks.find(link => link.hasAttribute('aria-current')), false)).observe(navList);
+
+// A tapped link stays current, with the header in view, until its scroll settles.
+let navJump = null;
+let navJumpTimer;
+function endNavJump() {
+  clearTimeout(navJumpTimer);
+  if (!navJump) return;
+  navJump = null;
+  queueScrollUpdate();
+}
+function holdNavJump() {
+  clearTimeout(navJumpTimer);
+  navJumpTimer = setTimeout(endNavJump, 450);
+}
+function startNavJump(link) {
+  navJump = link;
+  holdNavJump();
+  queueScrollUpdate();
+}
+for (const type of ['wheel', 'touchmove']) addEventListener(type, endNavJump, {passive: true});
+
 function updateScroll() {
   pendingFrame = false;
   const root = document.documentElement;
   const heroEnd = hero.getBoundingClientRect().bottom;
   const roadBox = road.getBoundingClientRect();
-  const current = sections.findLastIndex(section => section.getBoundingClientRect().top <= innerHeight * .35);
+  const current = navJump ? navLinks.indexOf(navJump) : sections.findLastIndex(section => section.getBoundingClientRect().top <= innerHeight * .35);
 
   const darkAtTop = darkSections.some(section => {
     const bounds = section.getBoundingClientRect();
@@ -657,6 +709,7 @@ function updateScroll() {
     if (index === current) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
+  if (navLinks[current] !== dropLink) moveNavDrop(navLinks[current]);
 }
 
 // Header: slide out while scrolling down, glide back in on any scroll up.
@@ -668,7 +721,7 @@ function updateMasthead() {
   const delta = y - lastScrollY;
   lastScrollY = y;
   masthead.classList.toggle('is-scrolled', y > 24);
-  const menuOpen = languagePanel.open || (compactNav.matches && navPanel.open) || Boolean(masthead.querySelector(':focus-visible'));
+  const menuOpen = Boolean(navJump) || languagePanel.open || (compactNav.matches && navPanel.open) || Boolean(masthead.querySelector(':focus-visible'));
   if (y < innerHeight * .25 || menuOpen) {
     scrollTravel = 0;
     masthead.classList.remove('is-hidden');
@@ -682,7 +735,8 @@ masthead.addEventListener('focusin', event => {
   if (event.target.matches(':focus-visible')) masthead.classList.remove('is-hidden');
 });
 
-function queueScrollUpdate() {
+function queueScrollUpdate(event) {
+  if (navJump && event?.type === 'scroll') holdNavJump();
   if (pendingFrame) return;
   pendingFrame = true;
   requestAnimationFrame(updateScroll);
