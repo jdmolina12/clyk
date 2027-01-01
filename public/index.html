@@ -72,7 +72,6 @@
         </div>
         <figure class="hero-art" id="hero-art">
           <img class="hero-image" src="/web/web-assets/hero-garage.svg" alt="Ilustración automotriz de Clyk" width="1536" height="1024" fetchpriority="high">
-          <span class="frame-corner corner-top" aria-hidden="true"></span><span class="frame-corner corner-bottom" aria-hidden="true"></span>
           <figcaption id="hero-caption"><img src="/web/web-assets/clyk-04.svg" width="62" height="62" alt=""><span><strong><span data-copy="careNearby">El cuidado empieza cerca.</span></strong><small><span data-copy="tenProvinces">Explora las 10 provincias</span></small></span></figcaption>
         </figure>
         <a class="hero-scroll" href="#servicios" aria-label="Desplazarse a los servicios" data-copy-aria-label="scrollLabel"><svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg> <span data-copy="scrollExplore">Desliza para explorar</span></a>
@@ -85,23 +84,24 @@
           <div><h2 id="catalog-title" class="headline-react"><span data-copy="catalogFirst">Pon tu carro</span><br><em><span data-copy="catalogAccent">al día.</span></em></h2></div>
           <p data-copy="catalogIntro">Usa tu ubicación o elige una provincia para encontrar lavados, mantenimiento y revisiones cerca de ti.</p>
         </div>
-        <div class="location-bar">
-          <button class="button button-outline" type="button" data-locate><span aria-hidden="true" class="location-pin"></span><span data-copy="useLocation">Usar mi ubicación</span></button>
-          <button class="button button-outline" type="button" id="manual-location" hidden><span data-copy="chooseProvince">Elegir provincia</span></button>
-          <p id="location-status" role="status" data-copy="locationIntro">Usamos tu ubicación aproximada para buscar cerca de ti.</p>
-        </div>
         <form class="finder" role="search">
           <label><span><span data-copy="province">Provincia</span></span><select id="province" name="provincia" aria-label="Provincia" data-copy-aria-label="province"></select></label>
           <label><span><span data-copy="searchLabel">Buscar un servicio</span></span><input type="search" id="search" name="buscar" placeholder="Ej. lavado, llantas o Costa Verde" data-copy-placeholder="searchPlaceholder" maxlength="100"></label>
           <button class="button button-dark" type="submit"><span data-copy="search">Buscar</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></button>
+          <div class="location-bar">
+            <button class="button button-outline" type="button" data-locate><span aria-hidden="true" class="location-pin"></span><span data-copy="useLocation">Usar mi ubicación</span></button>
+            <button class="button button-outline" type="button" id="manual-location" hidden><span data-copy="chooseProvince">Elegir provincia</span></button>
+            <p id="location-status" role="status" data-copy="locationIntro">Usamos tu ubicación aproximada para buscar cerca de ti.</p>
+          </div>
         </form>
         <div class="filters" id="filters" aria-label="Categorías de servicio" data-copy-aria-label="categories" role="group"></div>
-        <div class="catalog-account-actions">
-          <a id="catalog-account" class="button button-outline" href="/login#garage" data-copy="registerVehicle">Mis vehículos</a>
-          <a id="catalog-sign-in" class="button button-outline" href="/login" data-copy="accountSignIn">Iniciar sesión</a>
+        <div class="results-meta">
+          <p id="results-status" role="status"></p>
+          <div class="catalog-account-actions">
+            <a id="catalog-account" class="text-link" href="/login#garage" data-copy="registerVehicle">Mis vehículos</a>
+            <a id="catalog-sign-in" class="text-link" href="/login" data-copy="accountSignIn">Iniciar sesión</a>
+          </div>
         </div>
-        
-        <div class="results-meta"><p id="results-status" role="status"></p></div>
         <div class="results" id="results"></div>
         <div class="more"><button type="button" class="button button-outline" id="show-more" hidden><span data-copy="more">Ver más servicios</span> <svg class="ui-icon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button></div>
       </div>
