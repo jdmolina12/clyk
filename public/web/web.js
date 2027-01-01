@@ -476,29 +476,62 @@ function syncNav() {
 syncNav();
 compactNav.addEventListener('change', syncNav);
 
-// Sample the background once across the four pills and their joins.
+// One sheet of glass across the pills, their joins and the account button.
 if (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)')) {
   const cluster = document.querySelector('.mast-cluster');
-  const segments = [...cluster.querySelectorAll(':scope > :is(.brand-chip,.nav-panel,.language-panel,.request-link)')];
-  const clip = byId('mast-glass-shape');
+  const segments = [...cluster.querySelectorAll(':scope > :is(.brand-chip,.nav-panel,.language-panel,.request-link,.account-icon)')];
+  const sheet = cluster.querySelector('.mast-glass');
+  const lights = [...cluster.querySelectorAll('[data-glass-light]')];
+  // The sheet overhangs the pills (.mast-glass inset) so the blur has real page to sample at the edges.
+  // Sideways it stays short: on phones a wider overhang would make the page scroll horizontally.
+  const bleed = {x: 10, y: 40};
+  const outlines = [...cluster.querySelectorAll('[data-glass-outline]')];
+  // Safari and Firefox accept url() in backdrop-filter but draw nothing, so CSS.supports cannot tell.
+  const canRefract = Boolean(navigator.userAgentData?.brands.some(({brand}) => brand === 'Chromium'));
   const reducedTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
   const updateGlassPreference = () => cluster.classList.toggle('has-glass', !reducedTransparency.matches);
-  const makeShape = (tag, attributes) => {
-    const shape = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
-    return shape;
+  // Displacement map: the slope of the blurred silhouette, so the bend peaks at the rim and the centre stays flat.
+  const updateLens = (outline, w, h) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const context = canvas.getContext('2d', {willReadFrequently: true});
+    if (!context) return false;
+    context.filter = 'blur(6px)';
+    context.fill(new Path2D(outline));
+    const alpha = context.getImageData(0, 0, w, h).data;
+    const at = (x, y) => alpha[(y * w + x) * 4 + 3] || 0;
+    const map = new ImageData(w, h);
+    const strength = 127 / 34; // 34: alpha change over two pixels at a straight edge with this blur.
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const offset = (y * w + x) * 4;
+        map.data[offset] = 128 + (at(x + 1, y) - at(x - 1, y)) * strength;
+        map.data[offset + 1] = 128 + (at(x, y + 1) - at(x, y - 1)) * strength;
+        map.data[offset + 2] = 128;
+        map.data[offset + 3] = 255;
+      }
+    }
+    context.putImageData(map, 0, 0);
+    const image = byId('mast-lens-map');
+    image.setAttribute('width', w);
+    image.setAttribute('height', h);
+    image.setAttribute('href', canvas.toDataURL());
+    return true;
   };
   const glassObserver = new ResizeObserver(() => {
     const origin = cluster.getBoundingClientRect();
     const gap = parseFloat(getComputedStyle(cluster).columnGap);
+    if (!origin.width) return;
     const shapes = [];
     for (const [index, segment] of segments.filter(node=>node.getClientRects().length>0&&node.getBoundingClientRect().width>0).entries()) {
       const bounds = segment.getBoundingClientRect();
-      const x = bounds.left - origin.left;
-      const y = bounds.top - origin.top;
+      const x = bounds.left - origin.left + bleed.x;
+      const y = bounds.top - origin.top + bleed.y;
       const radius = Math.min(bounds.width, bounds.height) / 2;
-      shapes.push(makeShape('rect', {x, y, width: bounds.width, height: bounds.height, rx: radius, ry: radius}));
-      if (index === 0) continue;
+      // Every piece runs clockwise, so overlaps add up instead of cutting holes.
+      shapes.push(`M${x + radius} ${y}H${x + bounds.width - radius}A${radius} ${radius} 0 0 1 ${x + bounds.width - radius} ${y + bounds.height}H${x + radius}A${radius} ${radius} 0 0 1 ${x + radius} ${y}Z`);
+      if (index === 0 || segment.matches('.account-icon')) continue;
       const left = x - gap - 15;
       const right = x + 15;
       const center = y + bounds.height / 2;
@@ -514,9 +547,17 @@ if (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdr
         'C', middle + curve, center + shoulder, middle + curve, center + waist, middle, center + waist,
         'S', middle - curve, center + shoulder, left, center + shoulder, 'Z',
       ];
-      shapes.push(makeShape('path', {d: path.join(' ')}));
+      shapes.push(path.join(' '));
     }
-    clip.replaceChildren(...shapes);
+    const outline = shapes.join('');
+    for (const light of lights) {
+      const box = {x: bleed.x - 1, y: bleed.y - 1, width: origin.width + 2, height: origin.height + 2};
+      for (const [name, value] of Object.entries(box)) light.setAttribute(name, value);
+    }
+    for (const path of outlines) path.setAttribute('d', outline);
+    // An inline path, not url(#id): Chromium kept a stale clip after the mobile menu collapsed and left the logo bare.
+    sheet.style.clipPath = `path("${outline}")`;
+    if (canRefract) cluster.classList.toggle('has-lens', updateLens(outline, Math.ceil(origin.width) + bleed.x * 2, Math.ceil(origin.height) + bleed.y * 2));
     updateGlassPreference();
   });
   for (const element of [cluster, ...segments]) glassObserver.observe(element, {box: 'border-box'});

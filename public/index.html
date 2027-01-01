@@ -48,10 +48,34 @@
           </span>
         </a>
         <a class="account-icon" id="account-nav" href="/login" aria-label="Mi cuenta" title="Mi cuenta"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></a>
-        <svg class="glass-definition" aria-hidden="true" width="0" height="0" focusable="false">
-          <defs><clipPath id="mast-glass-shape"></clipPath></defs>
-        </svg>
         <span class="mast-glass" aria-hidden="true"></span>
+        <svg class="mast-rim" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="mast-glass-shape"><path data-glass-outline/></clipPath>
+            <filter id="mast-lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+              <feImage id="mast-lens-map" x="0" y="0" preserveAspectRatio="none" result="map"/>
+              <feDisplacementMap in="SourceGraphic" in2="map" scale="40" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+            <filter id="mast-soft" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+            <filter id="mast-shade" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+            <linearGradient id="mast-light" x2=".12" y2="1">
+              <stop stop-color="#fff" stop-opacity=".95"/><stop offset=".42" stop-color="#fff" stop-opacity=".16"/>
+              <stop offset=".62" stop-color="#e5d2ff" stop-opacity=".12"/><stop offset="1" stop-color="#f3e8ff" stop-opacity=".62"/>
+            </linearGradient>
+            <mask id="mast-outside" maskUnits="userSpaceOnUse" x="-60" y="-60" width="3000" height="240">
+              <rect x="-60" y="-60" width="3000" height="240" fill="#fff"/><path data-glass-outline/>
+            </mask>
+            <mask id="mast-edge" maskUnits="userSpaceOnUse" x="-60" y="-60" width="3000" height="240">
+              <path data-glass-outline fill="#fff" stroke="#fff" stroke-width="2"/><path data-glass-outline/>
+            </mask>
+            <mask id="mast-bevel" maskUnits="userSpaceOnUse" x="-60" y="-60" width="3000" height="240">
+              <g filter="url(#mast-soft)"><rect x="-60" y="-60" width="3000" height="240" fill="#fff"/><path data-glass-outline/></g>
+            </mask>
+          </defs>
+          <g mask="url(#mast-outside)"><path data-glass-outline class="mast-shade" filter="url(#mast-shade)" transform="translate(0 8)"/></g>
+          <g clip-path="url(#mast-glass-shape)"><rect data-glass-light fill="url(#mast-light)" mask="url(#mast-bevel)"/></g>
+          <rect data-glass-light fill="url(#mast-light)" mask="url(#mast-edge)"/>
+        </svg>
       </div>
     </div>
   </header>
