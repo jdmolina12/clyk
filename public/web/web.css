@@ -1018,3 +1018,17 @@ h1,h2,h3{letter-spacing:-.04em;text-wrap:balance}
 @media(min-width:861px){.mast-inner nav.has-drop{position:relative}}
 @media(max-width:860px){.nav-drop{border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.nav-drop[data-direction]{transition:none}}
+
+/* Page order: services, then the map that locates them, then how booking works. */
+.brand-story{padding-block:0 var(--section)}
+/* Business sign-up sits under the FAQ title instead of hiding inside the last question. */
+.business-invite{display:grid;justify-items:start;align-content:start;gap:var(--s3);padding:var(--s5);border-radius:24px;background:var(--violet-soft)}
+.business-invite h3{font-family:Clyk Gothic,system-ui,sans-serif;font-size:1.35rem;line-height:1.2;text-wrap:balance}
+.business-invite p{color:var(--muted)}
+.business-invite .button{margin-top:var(--s2)}
+@media(min-width:861px){
+  .questions{grid-template-rows:auto 1fr}
+  .faq-title{position:static}
+  .accordion{grid-column:2/-1;grid-row:1/span 2}
+  .business-invite{grid-column:1;grid-row:2;align-self:end}
+}
